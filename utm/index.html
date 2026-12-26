@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-P4VT7G54');</script>
+    <!-- End Google Tag Manager -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UTMパラメータ生成ツール</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg: #f4f6fa;
+            --panel: #ffffff;
+            --text: #18213a;
+            --muted: #5a6580;
+            --line: #ccd3e0;
+            --accent: #2746c7;
+            --on-accent: #ffffff;
+            --warn: #8a4b00;
+            --error: #b3261e;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #121725;
+                --panel: #1b2233;
+                --text: #e6eaf5;
+                --muted: #a3aec6;
+                --line: #3a455f;
+                --accent: #9db2ff;
+                --on-accent: #121725;
+                --warn: #f0b566;
+                --error: #ff9d94;
+            }
+        }
+
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+            line-height: 1.6;
+        }
+
+        main {
+            max-width: 68rem;
+            margin: 0 auto;
+            padding: 2rem 1.25rem 4rem;
+        }
+
+        h1 { margin: 0 0 0.25rem; font-size: 1.6rem; line-height: 1.35; }
+        h2 { margin: 0; font-size: 1.15rem; }
+        .lead { margin: 0 0 1.75rem; color: var(--muted); }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 2.5rem;
+            align-items: start;
+        }
+
+        .field { margin-bottom: 1rem; }
+        .field label { display: block; font-weight: 600; }
+        .field code { margin-left: 0.4rem; color: var(--muted); font-weight: 400; font-size: 0.85rem; }
+        .required { margin-left: 0.4rem; color: var(--error); font-weight: 400; font-size: 0.85rem; }
+
+        input {
+            width: 100%;
+            margin-top: 0.25rem;
+            padding: 0.55rem 0.7rem;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: var(--panel);
+            color: inherit;
+            font: inherit;
+        }
+
+        input::placeholder { color: var(--muted); opacity: 0.8; }
+
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        .note { margin: 0.3rem 0 0; font-size: 0.875rem; color: var(--warn); }
+        .note.error { color: var(--error); }
+
+        button {
+            padding: 0.5rem 0.9rem;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: var(--panel);
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        button:hover:not(:disabled) { border-color: var(--accent); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+        button.link {
+            padding: 0;
+            border: 0;
+            background: none;
+            color: var(--accent);
+            text-decoration: underline;
+        }
+
+        .result {
+            position: sticky;
+            top: 1rem;
+            padding: 1.25rem;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: var(--panel);
+        }
+
+        #url {
+            min-height: 4.8rem;
+            margin: 0.6rem 0 0.9rem;
+            font-family: Consolas, Menlo, monospace;
+            font-size: 0.95rem;
+            overflow-wrap: anywhere;
+        }
+
+        #url .utm { color: var(--accent); }
+        #url.empty { color: var(--muted); font-family: inherit; }
+
+        .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+
+        .qr {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.25rem;
+            align-items: center;
+            margin-top: 1.25rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid var(--line);
+        }
+
+        #qr-image { width: 11rem; height: 11rem; background: #ffffff; }
+        #qr-image svg { display: block; width: 100%; height: 100%; }
+        .qr-side { flex: 1 1 11rem; }
+        .qr-side p { margin: 0 0 0.75rem; font-size: 0.9rem; color: var(--muted); }
+        .qr-side p.note { color: var(--warn); }
+
+        #message { min-height: 1.6rem; margin: 0.9rem 0 0; font-size: 0.9rem; }
+
+        .history { margin-top: 3rem; }
+        .history-head { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; }
+        .history > p { margin: 0.25rem 0 0.75rem; font-size: 0.9rem; color: var(--muted); }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; min-width: 46rem; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { padding: 0.6rem 0.75rem 0.6rem 0; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+        th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+        td { overflow-wrap: anywhere; }
+        td.nowrap { white-space: nowrap; }
+        td .actions { flex-wrap: nowrap; white-space: nowrap; }
+
+        @media (max-width: 760px) {
+            .workspace { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+            .result { position: static; }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>UTMパラメータ生成ツール</h1>
+        <p class="lead">入力したURLやパラメータは送信されません。アクセス状況の計測にGoogle アナリティクスを使用しています。履歴はこのブラウザにだけ保存されます。</p>
+
+        <div class="workspace">
+            <form id="form" autocomplete="off" novalidate>
+                <div class="field">
+                    <label for="base">リンク先URL<span class="required">必須</span></label>
+                    <input id="base" name="base" type="url" placeholder="https://example.com/lp" aria-describedby="base-note">
+                    <div id="base-note"></div>
+                </div>
+                <div class="field">
+                    <label for="source">参照元<code>utm_source</code><span class="required">必須</span></label>
+                    <input id="source" name="source" list="sources" placeholder="google" aria-describedby="source-note">
+                    <div id="source-note"></div>
+                </div>
+                <div class="field">
+                    <label for="medium">メディア<code>utm_medium</code><span class="required">必須</span></label>
+                    <input id="medium" name="medium" list="mediums" placeholder="cpc" aria-describedby="medium-note">
+                    <div id="medium-note"></div>
+                </div>
+                <div class="field">
+                    <label for="campaign">キャンペーン名<code>utm_campaign</code><span class="required">必須</span></label>
+                    <input id="campaign" name="campaign" placeholder="spring_sale" aria-describedby="campaign-note">
+                    <div id="campaign-note"></div>
+                </div>
+                <div class="field">
+                    <label for="term">キーワード<code>utm_term</code></label>
+                    <input id="term" name="term" placeholder="running_shoes" aria-describedby="term-note">
+                    <div id="term-note"></div>
+                </div>
+                <div class="field">
+                    <label for="content">広告の区別<code>utm_content</code></label>
+                    <input id="content" name="content" placeholder="banner_a" aria-describedby="content-note">
+                    <div id="content-note"></div>
+                </div>
+                <button type="reset">入力をクリア</button>
+
+                <datalist id="sources">
+                    <option value="google"><option value="yahoo"><option value="facebook"><option value="instagram">
+                    <option value="x"><option value="line"><option value="youtube"><option value="newsletter">
+                </datalist>
+                <datalist id="mediums">
+                    <option value="cpc"><option value="display"><option value="social"><option value="paid_social">
+                    <option value="email"><option value="video"><option value="affiliate"><option value="qr">
+                </datalist>
+            </form>
+
+            <section class="result" aria-labelledby="result-title">
+                <h2 id="result-title">生成されたURL</h2>
+                <p id="url" class="empty"></p>
+                <button id="copy" class="primary" type="button" disabled>URLをコピー</button>
+                <div id="qr" class="qr" hidden>
+                    <div id="qr-image"></div>
+                    <div class="qr-side">
+                        <p id="qr-info"></p>
+                        <div class="actions">
+                            <button id="png" type="button">PNGを保存</button>
+                            <button id="svg" type="button">SVGを保存</button>
+                        </div>
+                    </div>
+                </div>
+                <p id="message" role="status"></p>
+            </section>
+        </div>
+
+        <section class="history" aria-labelledby="history-title">
+            <div class="history-head">
+                <h2 id="history-title">履歴</h2>
+                <div id="history-actions" class="actions">
+                    <button id="csv" type="button">CSVで出力</button>
+                    <button id="clear" type="button">すべて削除</button>
+                </div>
+            </div>
+            <p>URLをコピーするか、QRコードを保存すると追加されます(最新200件)。</p>
+            <div id="history-table" class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>日時</th><th>参照元 / メディア</th><th>キャンペーン名</th><th>URL</th><th>操作</th></tr>
+                    </thead>
+                    <tbody id="history"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="qrcode.js"></script>
+    <script>
+        const PARAMS = ['source', 'medium', 'campaign', 'term', 'content'];
+        const REQUIRED = { base: 'リンク先URL', source: '参照元', medium: 'メディア', campaign: 'キャンペーン名' };
+        const STORAGE_KEY = 'utm-tool-history';
+        const HISTORY_LIMIT = 200;
+        const QUIET_ZONE = 4;          // QRコードの周囲に必要な余白(セル数)
+        const DENSE_MODULES = 57;      // これ以上細かいと小さな印刷で読み取りにくい
+        const MM_PER_MODULE = 0.5;     // 印刷サイズの目安に使う1セルの大きさ
+
+        const $ = id => document.getElementById(id);
+        const form = $('form');
+        let current = null;            // { url, values, qr }
+
+        // ---- URLの組み立て ----
+
+        function parseBase(text) {
+            const raw = text.trim();
+            if (!raw) return {};
+            if (/\s/.test(raw)) return { error: 'URLの途中に空白が入っています。' };
+            try {
+                const url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`);
+                const validHost = url.hostname.includes('.') || url.hostname === 'localhost';
+                // mailto: やメールアドレスは、ユーザー名付きのURLとして解釈される
+                if (!/^https?:$/.test(url.protocol) || !validHost || url.username) throw new Error();
+                return { href: url.href };
+            } catch {
+                return { error: 'URLの形式が正しくありません。https:// から始まるURLを入力してください。' };
+            }
+        }
+
+        // 元のクエリの表記を変えないよう、文字列のまま追加する
+        function buildUrl(href, values) {
+            const hashAt = href.indexOf('#');
+            const hash = hashAt < 0 ? '' : href.slice(hashAt);
+            const beforeHash = hashAt < 0 ? href : href.slice(0, hashAt);
+            const queryAt = beforeHash.indexOf('?');
+            const path = queryAt < 0 ? beforeHash : beforeHash.slice(0, queryAt);
+            const query = queryAt < 0 ? '' : beforeHash.slice(queryAt + 1);
+
+            const used = PARAMS.filter(name => values[name]);
+            const replaced = [];
+            const kept = query.split('&').filter(pair => {
+                const key = pair.split('=')[0];
+                const duplicate = used.some(name => key === `utm_${name}`);
+                if (duplicate) replaced.push(key);
+                return pair && !duplicate;
+            });
+            const utm = used.map(name => `utm_${name}=${encodeURIComponent(values[name])}`).join('&');
+            const before = `${path}?${kept.length ? `${kept.join('&')}&` : ''}`;
+            return { url: before + utm + hash, parts: [before, utm, hash], replaced };
+        }
+
+        // ---- 表記チェック ----
+
+        function checkValue(value) {
+            const fixable = [];
+            if (/[\uFF01-\uFF5E]/.test(value)) fixable.push('全角の英数字・記号');
+            if (/[A-Z\uFF21-\uFF3A]/.test(value)) fixable.push('大文字');
+            if (/\s/.test(value.trim())) fixable.push('スペース');
+            const other = /[^\x00-\x7F\uFF01-\uFF5E\s]/.test(value);
+            return { fixable, other };
+        }
+
+        function fixValue(value) {
+            return value
+                .replace(/[\uFF01-\uFF5E]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+                .trim().toLowerCase().replace(/\s+/g, '_');
+        }
+
+        function addNote(box, text, isError) {
+            const p = document.createElement('p');
+            p.className = isError ? 'note error' : 'note';
+            p.textContent = text;
+            box.appendChild(p);
+            return p;
+        }
+
+        function showChecks(base, replaced) {
+            const baseBox = $('base-note');
+            baseBox.replaceChildren();
+            if (base.error) addNote(baseBox, base.error, true);
+            if (replaced.length) addNote(baseBox, `元のURLにあった ${replaced.join('、')} は、入力した値に置き換えました。`);
+            form.elements.base.setAttribute('aria-invalid', String(Boolean(base.error)));
+
+            PARAMS.forEach(name => {
+                const box = $(`${name}-note`);
+                const input = form.elements[name];
+                const { fixable, other } = checkValue(input.value);
+                box.replaceChildren();
+                if (fixable.length) {
+                    const p = addNote(box, `${fixable.join('、')}が含まれています。GA4で別の値として集計される原因になります。 `);
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'link';
+                    button.textContent = `「${fixValue(input.value)}」に直す`;
+                    button.addEventListener('click', () => {
+                        input.value = fixValue(input.value);
+                        input.focus();
+                        update();
+                    });
+                    p.appendChild(button);
+                }
+                if (other) addNote(box, '日本語などの文字は変換されてURLが長くなります。半角英数字がおすすめです。');
+            });
+        }
+
+        // ---- QRコード ----
+
+        function makeQr(url) {
+            try {
+                const qr = qrcode(0, 'M');
+                qr.addData(url);
+                qr.make();
+                return qr;
+            } catch {
+                return null;           // QRコードの容量を超えた場合
+            }
+        }
+
+        function qrSvg(qr) {
+            const count = qr.getModuleCount();
+            const size = count + QUIET_ZONE * 2;
+            let path = '';
+            for (let row = 0; row < count; row++) {
+                for (let col = 0; col < count; col++) {
+                    if (qr.isDark(row, col)) path += `M${col + QUIET_ZONE} ${row + QUIET_ZONE}h1v1h-1z`;
+                }
+            }
+            return `<svg xmlns="http://www.w3.org/2000/svg" width="${size * 10}" height="${size * 10}" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges">`
+                + `<rect width="${size}" height="${size}" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
+        }
+
+        function qrCanvas(qr) {
+            const count = qr.getModuleCount();
+            const size = count + QUIET_ZONE * 2;
+            const cell = Math.ceil(1000 / size);
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = size * cell;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#000';
+            for (let row = 0; row < count; row++) {
+                for (let col = 0; col < count; col++) {
+                    if (qr.isDark(row, col)) ctx.fillRect((col + QUIET_ZONE) * cell, (row + QUIET_ZONE) * cell, cell, cell);
+                }
+            }
+            return canvas;
+        }
+
+        function showQr(qr) {
+            $('qr').hidden = !current;
+            if (!current) return;
+            $('png').disabled = $('svg').disabled = !qr;
+            $('qr-image').hidden = !qr;
+            const info = $('qr-info');
+            if (!qr) {
+                info.className = 'note';
+                info.textContent = 'URLが長すぎるため、QRコードを作れません。';
+                return;
+            }
+            const svg = $('qr-image');
+            svg.innerHTML = qrSvg(qr);
+            svg.firstChild.setAttribute('role', 'img');
+            svg.firstChild.setAttribute('aria-label', '生成されたURLのQRコード');
+            const count = qr.getModuleCount();
+            const cm = ((count + QUIET_ZONE * 2) * MM_PER_MODULE / 10).toFixed(1);
+            const dense = count >= DENSE_MODULES;
+            info.className = dense ? 'note' : '';
+            info.textContent = (dense ? 'URLが長く、模様が細かくなっています。' : '')
+                + `印刷する場合は、余白を含めて一辺${cm}cm以上が目安です。`;
+        }
+
+        // ---- 画面の更新 ----
+
+        function update() {
+            const values = Object.fromEntries(PARAMS.map(name => [name, form.elements[name].value.trim()]));
+            const base = parseBase(form.elements.base.value);
+            const missing = Object.keys(REQUIRED).filter(name => !form.elements[name].value.trim());
+            const box = $('url');
+            let replaced = [];
+            current = null;
+            $('message').textContent = '';
+
+            if (base.href && !missing.length) {
+                const built = buildUrl(base.href, values);
+                replaced = built.replaced;
+                current = { url: built.url, values: { base: form.elements.base.value.trim(), ...values }, qr: makeQr(built.url) };
+                const utm = document.createElement('span');
+                utm.className = 'utm';
+                utm.textContent = built.parts[1];
+                box.className = '';
+                box.replaceChildren(built.parts[0], utm, built.parts[2]);
+            } else {
+                box.className = 'empty';
+                box.textContent = missing.length
+                    ? `${missing.map(name => REQUIRED[name]).join('、')}を入力すると、ここにURLが表示されます。`
+                    : 'リンク先URLを直すと、ここにURLが表示されます。';
+            }
+            $('copy').disabled = !current;
+            showChecks(base, replaced);
+            showQr(current && current.qr);
+        }
+
+        // ---- 履歴 ----
+
+        function loadHistory() {
+            try {
+                const items = JSON.parse(localStorage.getItem(STORAGE_KEY));
+                return Array.isArray(items) ? items : [];
+            } catch {
+                return [];
+            }
+        }
+
+        let history = loadHistory();
+
+        function saveHistory() {
+            renderHistory();
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+                return true;
+            } catch {
+                return false;
+            }
+        }
+
+        function record(done) {
+            const item = { ...current.values, url: current.url, at: new Date().toISOString() };
+            history = [item, ...history.filter(old => old.url !== item.url)].slice(0, HISTORY_LIMIT);
+            $('message').textContent = saveHistory() ? done : `${done} ブラウザの設定により、履歴は保存できませんでした。`;
+        }
+
+        function formatDate(iso) {
+            return new Date(iso).toLocaleString('ja-JP', { dateStyle: 'short', timeStyle: 'short' });
+        }
+
+        function renderHistory() {
+            $('history-table').hidden = $('history-actions').hidden = !history.length;
+            $('history').replaceChildren(...history.map(item => {
+                const row = document.createElement('tr');
+                [formatDate(item.at), `${item.source} / ${item.medium}`, item.campaign, item.url].forEach((text, i) => {
+                    const cell = row.insertCell();
+                    cell.textContent = text;
+                    if (i === 0) cell.className = 'nowrap';
+                });
+                const actions = document.createElement('div');
+                actions.className = 'actions';
+                const add = (label, handler) => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'link';
+                    button.textContent = label;
+                    button.addEventListener('click', handler);
+                    actions.appendChild(button);
+                };
+                add('入力欄に戻す', () => {
+                    ['base', ...PARAMS].forEach(name => { form.elements[name].value = item[name] || ''; });
+                    update();
+                    form.elements.base.focus();
+                });
+                add('削除', () => {
+                    history = history.filter(other => other !== item);
+                    saveHistory();
+                });
+                row.insertCell().appendChild(actions);
+                return row;
+            }));
+        }
+
+        function historyCsv() {
+            const quote = value => {
+                const text = String(value || '');
+                // 表計算ソフトで数式として実行されるのを防ぐ
+                return `"${(/^[=+\-@]/.test(text) ? `'${text}` : text).replace(/"/g, '""')}"`;
+            };
+            const header = ['日時', 'リンク先URL', ...PARAMS.map(name => `utm_${name}`), '生成URL'];
+            const rows = history.map(item => [formatDate(item.at), item.base, ...PARAMS.map(name => item[name]), item.url]);
+            return '\uFEFF' + [header, ...rows].map(row => row.map(quote).join(',')).join('\r\n');
+        }
+
+        // ---- 保存とコピー ----
+
+        function download(blob, name) {
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = name;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+        }
+
+        function qrFileName(extension) {
+            const { campaign, source } = current.values;
+            const name = `qr_${campaign}_${source}`.replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 80);
+            return `${name}.${extension}`;
+        }
+
+        $('copy').addEventListener('click', async () => {
+            const { url } = current;
+            try {
+                await navigator.clipboard.writeText(url);
+            } catch {
+                getSelection().selectAllChildren($('url'));
+                $('message').textContent = 'コピーできませんでした。選択されたURLを手動でコピーしてください。';
+                return;
+            }
+            if (current && current.url === url) record('URLをコピーしました。');
+        });
+
+        $('png').addEventListener('click', () => {
+            const name = qrFileName('png');
+            qrCanvas(current.qr).toBlob(blob => download(blob, name));
+            record('PNGを保存しました。');
+        });
+
+        $('svg').addEventListener('click', () => {
+            download(new Blob([qrSvg(current.qr)], { type: 'image/svg+xml' }), qrFileName('svg'));
+            record('SVGを保存しました。');
+        });
+
+        $('csv').addEventListener('click', () => {
+            download(new Blob([historyCsv()], { type: 'text/csv' }), 'utm_history.csv');
+        });
+
+        $('clear').addEventListener('click', () => {
+            if (!confirm(`履歴${history.length}件をすべて削除しますか?元に戻せません。`)) return;
+            history = [];
+            saveHistory();
+        });
+
+        form.addEventListener('input', update);
+        form.addEventListener('submit', event => event.preventDefault());
+        form.addEventListener('reset', () => setTimeout(update));
+        // 別のタブで変わった履歴を反映し、上書きを防ぐ
+        window.addEventListener('storage', event => {
+            if (event.key !== STORAGE_KEY && event.key !== null) return;
+            history = loadHistory();
+            renderHistory();
+        });
+
+        renderHistory();
+        update();
+    </script>
+</body>
+</html>

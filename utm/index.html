@@ -10,7 +10,8 @@
     <!-- End Google Tag Manager -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UTMパラメータ生成ツール</title>
+    <title>UTM計測パラメータ・QRコード作成ツール</title>
+    <meta name="description" content="広告やSNSの計測用URLを作り、そのままQRコードにできる無料ツールです。大文字や全角などの表記ゆれもチェックします。">
     <style>
         :root {
             color-scheme: light dark;
@@ -163,6 +164,17 @@
         td.nowrap { white-space: nowrap; }
         td .actions { flex-wrap: nowrap; white-space: nowrap; }
 
+        footer {
+            width: calc(100% - 2.5rem);
+            max-width: 65.5rem;
+            margin: 0 auto;
+            padding: 1.25rem 0 3rem;
+            border-top: 1px solid var(--line);
+            font-size: 0.9rem;
+        }
+
+        footer a { color: var(--accent); }
+
         @media (max-width: 760px) {
             .workspace { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
             .result { position: static; }
@@ -170,8 +182,12 @@
     </style>
 </head>
 <body>
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P4VT7G54"
+    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
     <main>
-        <h1>UTMパラメータ生成ツール</h1>
+        <h1>UTM計測パラメータ・QRコード作成ツール</h1>
         <p class="lead">入力したURLやパラメータは送信されません。アクセス状況の計測にGoogle アナリティクスを使用しています。履歴はこのブラウザにだけ保存されます。</p>
 
         <div class="workspace">
@@ -255,6 +271,7 @@
             </div>
         </section>
     </main>
+    <footer><a href="../">トップページへ戻る</a></footer>
 
     <script src="qrcode.js"></script>
     <script>

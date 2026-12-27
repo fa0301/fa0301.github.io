@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-P4VT7G54');</script>
+    <!-- End Google Tag Manager -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>テキスト比較ツール</title>
+    <meta name="description" content="2つの文章を左右に並べて比べ、違う部分に色を付ける無料ツールです。原稿の修正前後や計測タグの確認に使えます。">
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg: #f4f6fa;
+            --panel: #ffffff;
+            --text: #18213a;
+            --muted: #5a6580;
+            --line: #ccd3e0;
+            --accent: #2746c7;
+            --del-row: #fff3f1;
+            --del-mark: #ffc9c3;
+            --ins-row: #effaf1;
+            --ins-mark: #b5e8c0;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #121725;
+                --panel: #1b2233;
+                --text: #e6eaf5;
+                --muted: #a3aec6;
+                --line: #3a455f;
+                --accent: #9db2ff;
+                --del-row: #2c2230;
+                --del-mark: #7a2f35;
+                --ins-row: #1b2d34;
+                --ins-mark: #1f6040;
+            }
+        }
+
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+            line-height: 1.6;
+        }
+
+        main {
+            max-width: 80rem;
+            margin: 0 auto;
+            padding: 2rem 1.25rem 4rem;
+        }
+
+        h1 { margin: 0 0 0.25rem; font-size: 1.6rem; line-height: 1.35; }
+        h2 { margin: 0; font-size: 1.15rem; }
+        .lead { margin: 0 0 1.75rem; color: var(--muted); }
+
+        .inputs {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 1.25rem;
+        }
+
+        .field label { font-weight: 600; }
+        .count { margin: 0.2rem 0 0; font-size: 0.875rem; color: var(--muted); }
+
+        textarea {
+            display: block;
+            width: 100%;
+            min-height: 14rem;
+            margin-top: 0.25rem;
+            padding: 0.55rem 0.7rem;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: var(--panel);
+            color: inherit;
+            font: inherit;
+            resize: vertical;
+        }
+
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        button {
+            padding: 0.5rem 0.9rem;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: var(--panel);
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        button:hover { border-color: var(--accent); }
+
+        .actions { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; margin-top: 1rem; }
+        .actions label { display: flex; gap: 0.4rem; align-items: center; }
+        .actions input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--accent); }
+
+        .result { margin-top: 2.5rem; }
+        #summary { margin: 0.25rem 0 0; }
+        .legend { margin: 0.25rem 0 0; font-size: 0.875rem; color: var(--muted); }
+        .legend del, .legend ins { color: var(--text); }
+
+        table {
+            width: 100%;
+            margin-top: 1rem;
+            border: 1px solid var(--line);
+            border-collapse: collapse;
+            table-layout: fixed;
+            background: var(--panel);
+            font-size: 0.95rem;
+        }
+
+        .number { width: 3.6rem; }
+        th, td { padding: 0.3rem 0.6rem; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+        th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
+
+        td.no {
+            padding: 0.3rem 0.4rem;
+            color: var(--muted);
+            font-size: 0.8rem;
+            line-height: 1.9;
+            text-align: right;
+            white-space: nowrap;
+            user-select: none;
+        }
+
+        /* 行末の空白の違いも見えるように、空白を省略せずに折り返す */
+        td.text { white-space: break-spaces; overflow-wrap: anywhere; }
+        th:nth-child(3), td:nth-child(3) { border-left: 1px solid var(--line); }
+        td.removed { background: var(--del-row); }
+        td.added { background: var(--ins-row); }
+        td.blank { background: var(--bg); }
+        del { background: var(--del-mark); text-decoration: line-through; }
+        ins { background: var(--ins-mark); text-decoration: underline; text-underline-offset: 0.2em; }
+        #more { margin-top: 1rem; }
+
+        footer {
+            width: calc(100% - 2.5rem);
+            max-width: 77.5rem;
+            margin: 0 auto;
+            padding: 1.25rem 0 3rem;
+            border-top: 1px solid var(--line);
+            font-size: 0.9rem;
+        }
+
+        footer a { color: var(--accent); }
+
+        @media (max-width: 760px) {
+            .inputs { grid-template-columns: minmax(0, 1fr); }
+            textarea { min-height: 9rem; }
+            table { font-size: 0.875rem; }
+            .number { width: 2.4rem; }
+            th, td { padding: 0.3rem 0.35rem; }
+            td.no { padding: 0.3rem 0.2rem; font-size: 0.7rem; line-height: 2; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P4VT7G54"
+    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
+    <main>
+        <h1>テキスト比較ツール</h1>
+        <p class="lead">2つの文章を左右に並べて比べ、違う部分に色を付けます。入力した文章は送信も保存もされません。アクセス状況の計測にGoogle アナリティクスを使用しています。</p>
+
+        <div class="inputs">
+            <div class="field">
+                <label for="left">左の文章(変更前)</label>
+                <textarea id="left" autocomplete="off" spellcheck="false" aria-describedby="left-count"></textarea>
+                <p id="left-count" class="count"></p>
+            </div>
+            <div class="field">
+                <label for="right">右の文章(変更後)</label>
+                <textarea id="right" autocomplete="off" spellcheck="false" aria-describedby="right-count"></textarea>
+                <p id="right-count" class="count"></p>
+            </div>
+        </div>
+        <div class="actions">
+            <label><input id="ignore" type="checkbox" autocomplete="off">空白の違いを無視する(改行は比べます)</label>
+            <button id="swap" type="button">左右を入れ替え</button>
+            <button id="clear" type="button">入力をクリア</button>
+        </div>
+
+        <section class="result" aria-labelledby="result-title">
+            <h2 id="result-title">比較結果</h2>
+            <p id="summary" role="status"></p>
+            <div id="output" hidden>
+                <p class="legend"><del>赤い取り消し線</del>は左だけ、<ins>緑の下線</ins>は右だけにある部分です。</p>
+                <table aria-labelledby="result-title">
+                    <colgroup><col class="number"><col><col class="number"><col></colgroup>
+                    <thead>
+                        <tr><th scope="col">行</th><th scope="col">左</th><th scope="col">行</th><th scope="col">右</th></tr>
+                    </thead>
+                    <tbody id="rows"></tbody>
+                </table>
+                <button id="more" type="button" hidden></button>
+            </div>
+        </section>
+    </main>
+    <footer><a href="../">トップページへ戻る</a></footer>
+
+    <script>
+        // ---- 比較処理 ----
+
+        const LINE_SEARCH_LIMIT = 1000;     // 一度に探す差分の数。長文で画面が固まるのを防ぐ
+        const TOKEN_SEARCH_LIMIT = 500;
+        const ALIGN_BUDGET = 20000000;      // 似た行を探す計算量の上限
+        const SIMILAR = 0.25;               // これ未満の行は別の文とみなし、行全体に色を付ける
+
+        // 英数字は単語、それ以外は1文字ずつに分ける。絵文字や結合文字は途中で切らない
+        const TOKEN = /[\p{Script=Latin}\p{Nd}_][\p{Script=Latin}\p{Nd}\p{M}_]*|\s+|\p{RI}\p{RI}|[^](?:\p{M}|\p{Emoji_Modifier}|\u200d[^])*/gu;
+
+        // Myers法で、対角線kの次の到達点を求める。範囲外なら-1
+        function nextX(down, right, k, n, m) {
+            const x = down >= 0 && down - k <= m ? down : -1;
+            return right >= 0 && right < n && right + 1 > x ? right + 1 : x;
+        }
+
+        // 差分がlimit個に達したら、最も先まで進めた地点で打ち切る
+        function searchRuns(a, b, startA, startB, endA, endB, limit) {
+            const n = endA - startA;
+            const m = endB - startB;
+            const max = Math.min(limit, n + m);
+            const offset = max + 1;
+            const v = new Int32Array(2 * max + 3).fill(-1);
+            const trace = [];
+            let best;
+
+            for (let d = 0; d <= max; d++) {
+                best = { x: 0, k: 0, sum: -1 };
+                for (let k = -d; k <= d; k += 2) {
+                    let x = d ? nextX(v[offset + k + 1], v[offset + k - 1], k, n, m) : 0;
+                    if (x >= 0) {
+                        while (x < n && x - k < m && a[startA + x] === b[startB + x - k]) x++;
+                        if (2 * x - k > best.sum) best = { x, k, sum: 2 * x - k };
+                    }
+                    v[offset + k] = x;
+                }
+                trace.push(v.slice(offset - d, offset + d + 1));
+                if (best.sum === n + m) break;
+            }
+
+            const runs = [];
+            let { x, k } = best;
+            for (let d = trace.length - 1; d >= 0; d--) {
+                const at = q => (Math.abs(q) < d ? trace[d - 1][q + d - 1] : -1);
+                const down = at(k + 1);
+                const start = d ? nextX(down, at(k - 1), k, n, m) : 0;
+                if (x > start) runs.push({ a: startA + start, b: startB + start - k, length: x - start });
+                if (start === down) {
+                    x = start;
+                    k++;
+                } else {
+                    x = start - 1;
+                    k--;
+                }
+            }
+            return { runs: runs.reverse(), endA: startA + best.x, endB: startB + best.x - best.k };
+        }
+
+        // 一致する区間を { a, b, length } の配列で返す
+        function matchRuns(a, b, limit) {
+            let endA = a.length;
+            let endB = b.length;
+            while (endA && endB && a[endA - 1] === b[endB - 1]) { endA--; endB--; }
+
+            const runs = [];
+            let i = 0;
+            let j = 0;
+            while (i < endA && j < endB) {
+                const found = searchRuns(a, b, i, j, endA, endB, limit);
+                for (const run of found.runs) runs.push(run);
+                i = found.endA;
+                j = found.endB;
+            }
+            if (endA < a.length) runs.push({ a: endA, b: endB, length: a.length - endA });
+            return runs;
+        }
+
+        // 一致する区間にはさまれた、違う部分を返す
+        function gapsOf(runs, lengthA, lengthB) {
+            const gaps = [];
+            let a = 0;
+            let b = 0;
+            for (const run of [...runs, { a: lengthA, b: lengthB, length: 0 }]) {
+                if (run.a > a || run.b > b) gaps.push({ a, endA: run.a, b, endB: run.b });
+                a = run.a + run.length;
+                b = run.b + run.length;
+            }
+            return gaps;
+        }
+
+        function bigrams(text) {
+            const counts = new Map();
+            const padded = `\n${text}\n`;
+            for (let i = 1; i < padded.length; i++) {
+                const pair = padded.slice(i - 1, i + 1);
+                counts.set(pair, (counts.get(pair) || 0) + 1);
+            }
+            return { counts, total: padded.length - 1 };
+        }
+
+        function similarity(a, b) {
+            const [small, large] = a.counts.size < b.counts.size ? [a, b] : [b, a];
+            let common = 0;
+            for (const [pair, count] of small.counts) common += Math.min(count, large.counts.get(pair) || 0);
+            return 2 * common / (a.total + b.total);
+        }
+
+        // 違う行のまとまりの中で、似ている行どうしを組にする
+        function pairLines(keysA, keysB, budget) {
+            const n = keysA.length;
+            const m = keysB.length;
+            if (!n || !m) return [];
+            const size = keys => keys.reduce((sum, key) => sum + key.length + 1, 0);
+            const cost = m * size(keysA) + n * size(keysB);
+            const gramsA = keysA.map(bigrams);
+            const gramsB = keysB.map(bigrams);
+
+            if (cost > budget.left) {
+                const pairs = [];
+                for (let i = 0; i < Math.min(n, m); i++) {
+                    if (similarity(gramsA[i], gramsB[i]) >= SIMILAR) pairs.push([i, i]);
+                }
+                return pairs;
+            }
+            budget.left -= cost;
+
+            const width = m + 1;
+            const similar = new Float32Array((n + 1) * width);
+            const score = new Float64Array((n + 1) * width);
+            for (let i = n - 1; i >= 0; i--) {
+                for (let j = m - 1; j >= 0; j--) {
+                    const at = i * width + j;
+                    const value = similarity(gramsA[i], gramsB[j]);
+                    similar[at] = value >= SIMILAR ? value : 0;
+                    score[at] = Math.max(score[at + width], score[at + 1],
+                        similar[at] ? similar[at] + score[at + width + 1] : 0);
+                }
+            }
+
+            const pairs = [];
+            let i = 0;
+            let j = 0;
+            while (i < n && j < m) {
+                const at = i * width + j;
+                if (similar[at] && score[at] === similar[at] + score[at + width + 1]) pairs.push([i++, j++]);
+                else if (score[at] === score[at + width]) i++;
+                else j++;
+            }
+            return pairs;
+        }
+
+        // 行の中の違いを { text, changed } の配列にする
+        function compareLine(lineA, lineB, ignoreSpace) {
+            const read = line => {
+                const tokens = line.match(TOKEN) || [];
+                const index = [...tokens.keys()].filter(i => !ignoreSpace || tokens[i].trim());
+                return { tokens, index, keys: index.map(i => tokens[i]), changed: new Array(tokens.length).fill(false) };
+            };
+            const a = read(lineA);
+            const b = read(lineB);
+            const textOf = (side, from, to) => side.keys.slice(from, to).join('');
+            const widest = (fromA, toA, fromB, toB) => Math.max(textOf(a, fromA, toA).length, textOf(b, fromB, toB).length);
+
+            // 大きな違いの間に偶然残った1〜2文字の一致は、読みにくいので違う部分に含める
+            const all = matchRuns(a.keys, b.keys, TOKEN_SEARCH_LIMIT);
+            const kept = [];
+            let endA = 0;
+            let endB = 0;
+            all.forEach((run, i) => {
+                const next = all[i + 1] || { a: a.keys.length, b: b.keys.length };
+                const size = run.length > 2 ? Infinity : textOf(a, run.a, run.a + run.length).length;
+                if (size <= 2 && widest(endA, run.a, endB, run.b) > size
+                    && widest(run.a + run.length, next.a, run.b + run.length, next.b) > size) return;
+                kept.push(run);
+                endA = run.a + run.length;
+                endB = run.b + run.length;
+            });
+
+            for (const gap of gapsOf(kept, a.keys.length, b.keys.length)) {
+                // 「foo bar」と「foobar」のように、区切り方だけが違う場合
+                if (ignoreSpace && textOf(a, gap.a, gap.endA) === textOf(b, gap.b, gap.endB)) continue;
+                for (let i = gap.a; i < gap.endA; i++) a.changed[a.index[i]] = true;
+                for (let i = gap.b; i < gap.endB; i++) b.changed[b.index[i]] = true;
+            }
+
+            return [a, b].map(side => {
+                const parts = [];
+                side.tokens.forEach((text, i) => {
+                    const last = parts[parts.length - 1];
+                    if (last && last.changed === side.changed[i]) last.text += text;
+                    else parts.push({ text, changed: side.changed[i] });
+                });
+                return parts;
+            });
+        }
+
+        // 表の行を { type, left, right } の配列で返す。leftとrightは { no, parts } かnull
+        function compareTexts(textA, textB, ignoreSpace) {
+            const linesA = textA.split('\n');
+            const linesB = textB.split('\n');
+            const toKey = line => (ignoreSpace ? line.replace(/\s+/g, '') : line);
+            const keysA = linesA.map(toKey);
+            const keysB = linesB.map(toKey);
+            const runs = matchRuns(keysA, keysB, LINE_SEARCH_LIMIT);
+            const budget = { left: ALIGN_BUDGET };
+            const rows = [];
+            const whole = (lines, i, changed) => ({ no: i + 1, parts: [{ text: lines[i], changed }] });
+
+            const addSame = (fromA, toA, fromB) => {
+                for (let i = fromA; i < toA; i++) {
+                    rows.push({ type: 'same', left: whole(linesA, i, false), right: whole(linesB, fromB + i - fromA, false) });
+                }
+            };
+            const addDifferent = (fromA, toA, fromB, toB) => {
+                for (let i = 0; i < Math.max(toA - fromA, toB - fromB); i++) {
+                    const left = fromA + i < toA ? whole(linesA, fromA + i, true) : null;
+                    const right = fromB + i < toB ? whole(linesB, fromB + i, true) : null;
+                    rows.push({ type: left && right ? 'changed' : left ? 'removed' : 'added', left, right });
+                }
+            };
+
+            let doneA = 0;
+            let doneB = 0;
+            for (const gap of gapsOf(runs, linesA.length, linesB.length)) {
+                addSame(doneA, gap.a, doneB);
+                let a = gap.a;
+                let b = gap.b;
+                for (const [i, j] of pairLines(keysA.slice(a, gap.endA), keysB.slice(b, gap.endB), budget)) {
+                    const lineA = gap.a + i;
+                    const lineB = gap.b + j;
+                    addDifferent(a, lineA, b, lineB);
+                    const [left, right] = compareLine(linesA[lineA], linesB[lineB], ignoreSpace);
+                    rows.push({ type: 'changed', left: { no: lineA + 1, parts: left }, right: { no: lineB + 1, parts: right } });
+                    a = lineA + 1;
+                    b = lineB + 1;
+                }
+                addDifferent(a, gap.endA, b, gap.endB);
+                doneA = gap.endA;
+                doneB = gap.endB;
+            }
+            addSame(doneA, linesA.length, doneB);
+            return rows;
+        }
+
+        // ---- 画面 ----
+
+        const ROWS_PER_PAGE = 2000;         // 一度に表示する行数。多すぎると描画が遅くなる
+        const $ = id => document.getElementById(id);
+        let rows = [];
+        let shown = 0;
+        let timer;
+
+        function addCells(tr, line, type, tag, sign) {
+            const no = tr.insertCell();
+            const text = tr.insertCell();
+            no.className = 'no';
+            text.className = 'text';
+            if (!line) {
+                no.classList.add('blank');
+                text.classList.add('blank');
+                return;
+            }
+            const different = type !== 'same';
+            no.textContent = different ? `${sign} ${line.no}` : line.no;
+            if (different) {
+                const name = tag === 'del' ? 'removed' : 'added';
+                no.classList.add(name);
+                text.classList.add(name);
+            }
+            for (const part of line.parts) {
+                if (!part.text) continue;
+                const node = document.createElement(part.changed ? tag : 'span');
+                node.textContent = part.text;
+                text.append(node);
+            }
+        }
+
+        function showMore() {
+            const fragment = document.createDocumentFragment();
+            for (const row of rows.slice(shown, shown + ROWS_PER_PAGE)) {
+                const tr = document.createElement('tr');
+                addCells(tr, row.left, row.type, 'del', '−');
+                addCells(tr, row.right, row.type, 'ins', '+');
+                fragment.append(tr);
+            }
+            $('rows').append(fragment);
+            shown = Math.min(shown + ROWS_PER_PAGE, rows.length);
+            $('more').hidden = shown === rows.length;
+            $('more').textContent = `続きを表示(残り${(rows.length - shown).toLocaleString()}行)`;
+        }
+
+        function summarize(same) {
+            const count = type => rows.filter(row => row.type === type).length;
+            const [changed, removed, added] = ['changed', 'removed', 'added'].map(count);
+            const total = changed + removed + added;
+            if (total) return `違いがある行は${total.toLocaleString()}行です(変更${changed}行、左だけ${removed}行、右だけ${added}行)。`;
+            return same ? '左右の文章は同じです。' : '空白の違いを除くと、左右の文章は同じです。';
+        }
+
+        function render() {
+            clearTimeout(timer);
+            const left = $('left').value;
+            const right = $('right').value;
+            const ready = left && right;
+            rows = ready ? compareTexts(left, right, $('ignore').checked) : [];
+            shown = 0;
+            $('rows').textContent = '';
+            $('output').hidden = !ready;
+            if (ready) {
+                $('summary').textContent = summarize(left === right);
+                showMore();
+            } else {
+                $('summary').textContent = left || right
+                    ? `${left ? '右' : '左'}の文章も入力すると、比較結果を表示します。`
+                    : '左右に文章を入力すると、比較結果を表示します。';
+            }
+        }
+
+        function updateCounts() {
+            for (const id of ['left', 'right']) {
+                const text = $(id).value;
+                const letters = [...text.replace(/\n/g, '')].length;
+                const lines = text ? text.split('\n').length : 0;
+                $(`${id}-count`).textContent = `${letters.toLocaleString()}文字(改行を除く)、${lines.toLocaleString()}行`;
+            }
+        }
+
+        function setTexts(left, right) {
+            $('left').value = left;
+            $('right').value = right;
+            updateCounts();
+            render();
+        }
+
+        for (const id of ['left', 'right']) {
+            $(id).addEventListener('input', () => {
+                updateCounts();
+                clearTimeout(timer);
+                timer = setTimeout(render, 300);
+            });
+        }
+        $('ignore').addEventListener('change', render);
+        $('swap').addEventListener('click', () => setTexts($('right').value, $('left').value));
+        $('clear').addEventListener('click', () => {
+            setTexts('', '');
+            $('left').focus();
+        });
+        $('more').addEventListener('click', showMore);
+
+        updateCounts();
+        render();
+    </script>
+</body>
+</html>

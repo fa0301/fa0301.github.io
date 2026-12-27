@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-P4VT7G54');</script>
+    <!-- End Google Tag Manager -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>タイマーツール</title>
+    <meta name="description" content="時計、ストップウォッチ、タイマー、ポモドーロタイマーを1ページで使える無料ツールです。集中と休憩の切り替えも自動で繰り返します。">
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg: #f4f6fa;
+            --panel: #ffffff;
+            --text: #18213a;
+            --muted: #5a6580;
+            --line: #ccd3e0;
+            --accent: #2746c7;
+            --on-accent: #ffffff;
+            --error: #b3261e;
+            --rest: #1f6b3a;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #121725;
+                --panel: #1b2233;
+                --text: #e6eaf5;
+                --muted: #a3aec6;
+                --line: #3a455f;
+                --accent: #9db2ff;
+                --on-accent: #121725;
+                --error: #ff9d94;
+                --rest: #8fd6a5;
+            }
+        }
+
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+            line-height: 1.6;
+        }
+
+        main {
+            max-width: 68rem;
+            margin: 0 auto;
+            padding: 2rem 1.25rem 4rem;
+        }
+
+        h1 { margin: 0 0 0.25rem; font-size: 1.6rem; line-height: 1.35; }
+        h2 { margin: 0; font-size: 1.15rem; }
+        .lead { margin: 0 0 1.75rem; color: var(--muted); }
+
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        button {
+            padding: 0.5rem 0.9rem;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: var(--panel);
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        button:hover:not(:disabled) { border-color: var(--accent); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+        .tabs {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0.6rem;
+        }
+
+        .tabs button { padding: 0.5rem 0.4rem; line-height: 1.4; }
+        .tabs button[aria-selected="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); font-weight: 600; }
+        .tabs small { display: block; min-height: 1.4em; font-size: 0.875rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+
+        .notice {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem 1rem;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 1rem;
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--accent);
+            border-radius: 10px;
+            background: var(--panel);
+            font-weight: 600;
+        }
+
+        .panel {
+            margin-top: 1rem;
+            padding: 2rem 1.25rem;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: var(--panel);
+            text-align: center;
+        }
+
+        .time {
+            font-size: clamp(2.5rem, 13vw, 9rem);
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+
+        #clock-time { font-size: clamp(2.5rem, 16vw, 12rem); }
+        #clock-date { margin: 0; font-size: clamp(1.2rem, 5vw, 3.2rem); font-weight: 600; line-height: 1.4; }
+
+        .status { min-height: 1.6rem; margin: 0.25rem 0 0; color: var(--muted); }
+        #pomodoro-phase { margin: 0; font-size: 1.5rem; font-weight: 600; color: var(--accent); }
+        #pomodoro-phase.rest { color: var(--rest); }
+
+        .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; justify-content: center; margin-top: 1.25rem; }
+        .actions .primary { min-width: 8rem; }
+
+        fieldset { min-width: 0; margin: 1.75rem 0 0; padding: 0; border: 0; }
+        legend { width: 100%; padding: 0; font-weight: 600; }
+        fieldset:disabled { opacity: 0.6; }
+        .fields { display: flex; flex-wrap: wrap; gap: 0.6rem 1.25rem; justify-content: center; margin-top: 0.4rem; }
+        .fields label { display: flex; gap: 0.4rem; align-items: center; }
+
+        input[type="number"] {
+            width: 5rem;
+            padding: 0.55rem 0.7rem;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: var(--panel);
+            color: inherit;
+            font: inherit;
+        }
+
+        .error { margin: 0.6rem 0 0; font-size: 0.875rem; color: var(--error); }
+        .error:empty { display: none; }
+
+        table { width: 100%; max-width: 32rem; margin: 1.75rem auto 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+        th, td { padding: 0.4rem 0.6rem; border-top: 1px solid var(--line); text-align: right; }
+        th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
+
+        .settings { margin-top: 2rem; }
+        .options { display: flex; flex-wrap: wrap; gap: 0.6rem 1.25rem; align-items: center; margin-top: 0.6rem; }
+        .options label { display: flex; gap: 0.4rem; align-items: center; }
+        .options input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--accent); }
+        .settings ul { margin: 1rem 0 0; padding-left: 1.25rem; font-size: 0.9rem; color: var(--muted); }
+
+        footer {
+            width: calc(100% - 2.5rem);
+            max-width: 65.5rem;
+            margin: 0 auto;
+            padding: 1.25rem 0 3rem;
+            border-top: 1px solid var(--line);
+            font-size: 0.9rem;
+        }
+
+        footer a { color: var(--accent); }
+
+        @media (max-width: 760px) {
+            .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .panel { padding: 1.5rem 0.75rem; }
+            .fields { gap: 0.6rem; }
+            input[type="number"] { width: 3.8rem; padding: 0.55rem 0.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P4VT7G54"
+    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
+    <main>
+        <h1>タイマーツール</h1>
+        <p class="lead">時計、ストップウォッチ、タイマー、ポモドーロタイマーを切り替えて使えます。設定はこのブラウザにだけ保存され、送信されません。アクセス状況の計測にGoogle アナリティクスを使用しています。</p>
+
+        <div class="tabs" role="tablist" aria-label="機能の切り替え">
+            <button id="tab-clock" type="button" role="tab" aria-controls="panel-clock">時計<small id="mini-clock" aria-hidden="true"></small></button>
+            <button id="tab-stopwatch" type="button" role="tab" aria-controls="panel-stopwatch">ストップウォッチ<small id="mini-stopwatch" aria-hidden="true"></small></button>
+            <button id="tab-timer" type="button" role="tab" aria-controls="panel-timer">タイマー<small id="mini-timer" aria-hidden="true"></small></button>
+            <button id="tab-pomodoro" type="button" role="tab" aria-controls="panel-pomodoro">ポモドーロ<small id="mini-pomodoro" aria-hidden="true"></small></button>
+        </div>
+
+        <div role="status">
+            <div id="notice" class="notice" hidden>
+                <span id="notice-text"></span>
+                <button id="notice-close" type="button">音を止めて閉じる</button>
+            </div>
+        </div>
+
+        <section id="panel-clock" class="panel" role="tabpanel" aria-labelledby="tab-clock" tabindex="0">
+            <p id="clock-date"></p>
+            <div id="clock-time" class="time"></div>
+        </section>
+
+        <section id="panel-stopwatch" class="panel" role="tabpanel" aria-labelledby="tab-stopwatch" hidden>
+            <div id="stopwatch-time" class="time"></div>
+            <div class="actions">
+                <button id="stopwatch-main" class="primary" type="button">開始</button>
+                <button id="stopwatch-lap" type="button">ラップを記録</button>
+                <button id="stopwatch-reset" type="button">リセット</button>
+            </div>
+            <table id="laps" hidden>
+                <thead><tr><th scope="col">ラップ</th><th scope="col">区間</th><th scope="col">合計</th></tr></thead>
+                <tbody id="lap-rows"></tbody>
+            </table>
+        </section>
+
+        <section id="panel-timer" class="panel" role="tabpanel" aria-labelledby="tab-timer" hidden>
+            <form id="timer-form" autocomplete="off" novalidate>
+                <div id="timer-time" class="time"></div>
+                <p id="timer-status" class="status"></p>
+                <div class="actions">
+                    <button id="timer-main" class="primary" type="submit">開始</button>
+                    <button id="timer-reset" type="button">リセット</button>
+                </div>
+                <fieldset id="timer-fields" aria-describedby="timer-error">
+                    <legend>計る時間</legend>
+                    <div class="fields">
+                        <label><input id="hours" type="number" inputmode="numeric" min="0" max="99" value="0">時間</label>
+                        <label><input id="minutes" type="number" inputmode="numeric" min="0" max="59" value="5">分</label>
+                        <label><input id="seconds" type="number" inputmode="numeric" min="0" max="59" value="0">秒</label>
+                    </div>
+                    <div id="presets" class="actions">
+                        <button type="button" data-minutes="1">1分</button>
+                        <button type="button" data-minutes="3">3分</button>
+                        <button type="button" data-minutes="5">5分</button>
+                        <button type="button" data-minutes="10">10分</button>
+                        <button type="button" data-minutes="30">30分</button>
+                    </div>
+                </fieldset>
+                <p id="timer-error" class="error" role="alert"></p>
+            </form>
+        </section>
+
+        <section id="panel-pomodoro" class="panel" role="tabpanel" aria-labelledby="tab-pomodoro" hidden>
+            <form id="pomodoro-form" autocomplete="off" novalidate>
+                <p id="pomodoro-phase" role="status"></p>
+                <div id="pomodoro-time" class="time"></div>
+                <p id="pomodoro-status" class="status"></p>
+                <div class="actions">
+                    <button id="pomodoro-main" class="primary" type="submit">開始</button>
+                    <button id="pomodoro-reset" type="button">リセット</button>
+                </div>
+                <fieldset id="pomodoro-fields" aria-describedby="pomodoro-error">
+                    <legend>1サイクルの時間</legend>
+                    <div class="fields">
+                        <label>集中<input id="focus" type="number" inputmode="numeric" min="1" max="180" value="25">分</label>
+                        <label>休憩<input id="rest" type="number" inputmode="numeric" min="1" max="180" value="5">分</label>
+                    </div>
+                </fieldset>
+                <p id="pomodoro-error" class="error" role="alert"></p>
+            </form>
+        </section>
+
+        <section class="settings" aria-labelledby="settings-title">
+            <h2 id="settings-title">音と画面の設定</h2>
+            <div class="options">
+                <label><input id="sound" type="checkbox" autocomplete="off" checked>終了や切り替えを音で知らせる</label>
+                <label id="awake-label"><input id="awake" type="checkbox" autocomplete="off" checked>計測中は画面を消さない</label>
+                <button id="sound-test" type="button">音を試す</button>
+            </div>
+            <ul>
+                <li>機能を切り替えても、計測は続きます。ページを閉じるか再読み込みすると、計測は終わります。</li>
+                <li>スマートフォンでは、画面を消したり別のアプリに切り替えたりすると音が鳴りません。このページを表示したまま使ってください。</li>
+                <li>時計は、お使いの端末の時刻を表示します。</li>
+            </ul>
+        </section>
+    </main>
+    <footer><a href="../">トップページへ戻る</a></footer>
+
+    <script>
+        const STORAGE_KEY = 'timer-tool-settings';
+        const TABS = ['clock', 'stopwatch', 'timer', 'pomodoro'];
+        const MINUTE = 60000;
+        const $ = id => document.getElementById(id);
+
+        // 毎秒何度も呼ぶので、変わったときだけ書き換える
+        function setText(id, text) {
+            if ($(id).textContent !== text) $(id).textContent = text;
+        }
+
+        const pad = n => String(n).padStart(2, '0');
+
+        function formatSeconds(total) {
+            const h = Math.floor(total / 3600);
+            const rest = `${pad(Math.floor(total / 60) % 60)}:${pad(total % 60)}`;
+            return h ? `${h}:${rest}` : rest;
+        }
+
+        // 残り時間は切り上げ、0になった瞬間に終わるようにする
+        const formatLeft = ms => formatSeconds(Math.ceil(Math.max(0, ms) / 1000));
+        const formatLap = ms => `${formatSeconds(Math.floor(ms / 1000))}.${pad(Math.floor(ms / 10) % 100)}`;
+        const formatClock = date => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+
+        // 呼び出し回数ではなく時刻の差で計る。処理が間引かれても、端末がスリープしてもずれない
+        function createMeter() {
+            let saved = 0;
+            let startedAt = null;
+            return {
+                get running() { return startedAt !== null; },
+                get elapsed() { return saved + (startedAt === null ? 0 : Math.max(0, Date.now() - startedAt)); },
+                start() { startedAt = Date.now(); },
+                pause() { saved = this.elapsed; startedAt = null; },
+                reset() { saved = 0; startedAt = null; }
+            };
+        }
+
+        const stopwatch = createMeter();
+        const timer = createMeter();
+        const pomodoro = createMeter();
+        const meters = [stopwatch, timer, pomodoro];
+        const mainLabel = meter => (meter.running ? '一時停止' : meter.elapsed ? '再開' : '開始');
+
+        // ---- 音 ----
+
+        let audio = null;
+        const playing = {};
+
+        // ブラウザの制限により、ボタン操作の中で呼ばないと音を出せるようにならない
+        function unlockAudio() {
+            const Context = window.AudioContext || window.webkitAudioContext;
+            if (!audio && Context) audio = new Context();
+            if (audio && audio.state !== 'running') audio.resume().catch(() => {});
+        }
+
+        function stopSound(name) {
+            if (playing[name]) playing[name].disconnect();
+            delete playing[name];
+        }
+
+        // notesは[高さ(Hz), 開始(秒)]の並び
+        function play(name, notes) {
+            stopSound(name);
+            if (!audio || !$('sound').checked) return;
+            if (audio.state !== 'running') audio.resume().catch(() => {});
+            const output = audio.createGain();
+            output.connect(audio.destination);
+            playing[name] = output;
+            for (const [frequency, offset] of notes) {
+                const at = audio.currentTime + 0.05 + offset;
+                const oscillator = audio.createOscillator();
+                const gain = audio.createGain();
+                oscillator.frequency.value = frequency;
+                gain.gain.setValueAtTime(0, at);
+                gain.gain.linearRampToValueAtTime(0.4, at + 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.001, at + 0.35);
+                oscillator.connect(gain).connect(output);
+                oscillator.start(at);
+                oscillator.stop(at + 0.4);
+            }
+        }
+
+        const ALARM = Array.from({ length: 10 }, (_, i) => [[880, i * 1.2], [880, i * 1.2 + 0.25], [880, i * 1.2 + 0.5]]).flat();
+        const TO_REST = [[784, 0], [659, 0.3], [523, 0.6]];
+        const TO_FOCUS = [[523, 0], [659, 0.3], [784, 0.6], [1047, 0.9]];
+
+        // ---- 計測中の画面とタブの維持 ----
+
+        let screenLock = null;
+        let screenPending = false;
+        let releaseTab = null;
+
+        async function updateScreenLock() {
+            if (!navigator.wakeLock || screenPending) return;
+            const wanted = () => $('awake').checked && !document.hidden && meters.some(meter => meter.running);
+            if (wanted() && (!screenLock || screenLock.released)) {
+                screenPending = true;
+                try {
+                    screenLock = await navigator.wakeLock.request('screen');
+                } catch {
+                    // 省電力モードなどで断られても、計測には影響しない
+                }
+                screenPending = false;
+            }
+            if (!wanted() && screenLock) {
+                screenLock.release().catch(() => {});
+                screenLock = null;
+            }
+        }
+
+        // Web Locksを持つタブは、ChromeやEdgeの自動スリープの対象から外れる
+        function updateTabLock() {
+            const wanted = timer.running || pomodoro.running;
+            if (wanted && !releaseTab && navigator.locks) {
+                const held = new Promise(resolve => { releaseTab = resolve; });
+                navigator.locks.request('timer-tool-running', { mode: 'shared' }, () => held).catch(() => {});
+            } else if (!wanted && releaseTab) {
+                releaseTab();
+                releaseTab = null;
+            }
+        }
+
+        // ---- 設定 ----
+
+        const FIELDS = ['hours', 'minutes', 'seconds', 'focus', 'rest'];
+        const CHECKS = ['sound', 'awake'];
+        let currentTab = 'clock';
+
+        function saveSettings() {
+            const settings = { tab: currentTab };
+            for (const id of FIELDS) settings[id] = $(id).value;
+            for (const id of CHECKS) settings[id] = $(id).checked;
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+            } catch {
+                // 保存できない環境でも、計測はそのまま使える
+            }
+        }
+
+        function loadSettings() {
+            let settings;
+            try {
+                settings = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+            } catch {
+                return;
+            }
+            for (const id of FIELDS) if (typeof settings[id] === 'string') $(id).value = settings[id];
+            for (const id of CHECKS) if (typeof settings[id] === 'boolean') $(id).checked = settings[id];
+            if (TABS.includes(settings.tab)) currentTab = settings.tab;
+        }
+
+        // 範囲外や整数以外ならnull
+        function readNumber(id) {
+            const field = $(id);
+            const value = Number(field.value);
+            const valid = !field.validity.badInput && Number.isInteger(value) && value >= Number(field.min) && value <= Number(field.max);
+            return valid ? value : null;
+        }
+
+        function readTimer() {
+            const [h, m, s] = ['hours', 'minutes', 'seconds'].map(readNumber);
+            if (h === null) return { error: '「時間」は0〜99の整数で入力してください。' };
+            if (m === null) return { error: '「分」は0〜59の整数で入力してください。60分以上は「時間」と組み合わせます。' };
+            if (s === null) return { error: '「秒」は0〜59の整数で入力してください。60秒以上は「分」と組み合わせます。' };
+            const duration = ((h * 60 + m) * 60 + s) * 1000;
+            return duration ? { duration } : { error: '計る時間が0秒です。1秒以上を入力してください。' };
+        }
+
+        function readPomodoro() {
+            const [focus, rest] = ['focus', 'rest'].map(readNumber);
+            if (focus === null) return { error: '集中時間は1〜180の整数(分)で入力してください。' };
+            if (rest === null) return { error: '休憩時間は1〜180の整数(分)で入力してください。' };
+            return { focus: focus * MINUTE, rest: rest * MINUTE };
+        }
+
+        // ---- 時計・ストップウォッチ ----
+
+        function renderClock() {
+            const now = new Date();
+            const time = `${formatClock(now)}:${pad(now.getSeconds())}`;
+            setText('clock-date', `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 ${'日月火水木金土'[now.getDay()]}曜日`);
+            setText('clock-time', time);
+            setText('mini-clock', time);
+        }
+
+        let laps = [];
+
+        function renderStopwatch() {
+            const elapsed = stopwatch.elapsed;
+            setText('stopwatch-time', formatLap(elapsed));
+            setText('mini-stopwatch', elapsed ? formatSeconds(Math.floor(elapsed / 1000)) : '');
+            setText('stopwatch-main', mainLabel(stopwatch));
+            $('stopwatch-lap').disabled = !stopwatch.running;
+            $('stopwatch-reset').disabled = !stopwatch.running && !elapsed;
+        }
+
+        // 1/100秒の表示だけは、画面の描画に合わせて更新する
+        function animateStopwatch() {
+            if (!stopwatch.running || currentTab !== 'stopwatch') return;
+            renderStopwatch();
+            requestAnimationFrame(animateStopwatch);
+        }
+
+        $('stopwatch-main').addEventListener('click', () => {
+            if (stopwatch.running) stopwatch.pause();
+            else stopwatch.start();
+            refresh();
+            animateStopwatch();
+        });
+
+        $('stopwatch-lap').addEventListener('click', () => {
+            const total = stopwatch.elapsed;
+            const row = $('lap-rows').insertRow(0);
+            for (const text of [laps.length + 1, formatLap(total - (laps.at(-1) || 0)), formatLap(total)]) {
+                row.insertCell().textContent = text;
+            }
+            laps.push(total);
+            $('laps').hidden = false;
+        });
+
+        $('stopwatch-reset').addEventListener('click', () => {
+            stopwatch.reset();
+            laps = [];
+            $('lap-rows').replaceChildren();
+            $('laps').hidden = true;
+            refresh();
+            $('stopwatch-main').focus();
+        });
+
+        // ---- タイマー ----
+
+        let duration = 0;
+        let finishedAt = null;
+
+        function closeNotice() {
+            stopSound('timer');
+            $('notice').hidden = true;
+        }
+
+        function checkTimer() {
+            if (!timer.running || timer.elapsed < duration) return;
+            // スリープなどで気づくのが遅れても、本来の終了時刻を示す
+            finishedAt = new Date(Date.now() - (timer.elapsed - duration));
+            timer.reset();
+            setText('notice-text', `タイマーが終わりました(${formatClock(finishedAt)})。`);
+            setText('notice-close', $('sound').checked ? '音を止めて閉じる' : '閉じる');
+            $('notice').hidden = false;
+            play('timer', ALARM);
+            refresh();
+        }
+
+        function renderTimer() {
+            const active = timer.running || timer.elapsed > 0;
+            const left = duration - timer.elapsed;
+            const input = readTimer();
+            let status = '';
+            if (timer.running) status = `${formatClock(new Date(Date.now() + left))}に終わります`;
+            else if (active) status = '一時停止中です';
+            else if (finishedAt) status = `${formatClock(finishedAt)}に終わりました`;
+
+            setText('timer-time', active ? formatLeft(left) : finishedAt ? '00:00' : input.error ? '--:--' : formatLeft(input.duration));
+            setText('timer-status', status);
+            setText('mini-timer', active ? formatLeft(left) : finishedAt ? '終了' : '');
+            setText('timer-main', mainLabel(timer));
+            $('timer-reset').disabled = !active && !finishedAt;
+            $('timer-fields').disabled = active;
+        }
+
+        $('timer-form').addEventListener('submit', event => {
+            event.preventDefault();
+            unlockAudio();
+            if (timer.running) {
+                checkTimer();
+                // 押した時点で終わっていたら、一時停止ではなく終了として扱う
+                if (timer.running) timer.pause();
+            } else {
+                if (!timer.elapsed) {
+                    const input = readTimer();
+                    setText('timer-error', input.error || '');
+                    if (input.error) return;
+                    duration = input.duration;
+                    finishedAt = null;
+                    closeNotice();
+                }
+                timer.start();
+            }
+            $('timer-main').focus();
+            refresh();
+        });
+
+        $('timer-reset').addEventListener('click', () => {
+            timer.reset();
+            finishedAt = null;
+            closeNotice();
+            refresh();
+            $('timer-main').focus();
+        });
+
+        function timerInputChanged() {
+            finishedAt = null;
+            setText('timer-error', readTimer().error || '');
+            saveSettings();
+            renderTimer();
+        }
+
+        for (const id of ['hours', 'minutes', 'seconds']) $(id).addEventListener('input', timerInputChanged);
+
+        $('presets').addEventListener('click', event => {
+            const button = event.target.closest('button');
+            if (!button) return;
+            $('hours').value = 0;
+            $('minutes').value = button.dataset.minutes;
+            $('seconds').value = 0;
+            timerInputChanged();
+        });
+
+        $('notice-close').addEventListener('click', () => {
+            closeNotice();
+            $(`tab-${currentTab}`).focus();
+        });
+
+        // ---- ポモドーロ ----
+
+        let cycle = null;
+        let lastPhase = 0;
+
+        // 経過時間から今の段階を求めるので、処理が止まっていた間の切り替えも反映される
+        function currentPhase() {
+            const length = cycle.focus + cycle.rest;
+            const done = Math.floor(pomodoro.elapsed / length);
+            const position = pomodoro.elapsed - done * length;
+            const focusing = position < cycle.focus;
+            return {
+                index: done * 2 + (focusing ? 0 : 1),
+                round: done + 1,
+                focusing,
+                left: (focusing ? cycle.focus : length) - position
+            };
+        }
+
+        function checkPomodoro() {
+            if (!pomodoro.running) return;
+            const phase = currentPhase();
+            if (phase.index === lastPhase) return;
+            lastPhase = phase.index;
+            play('pomodoro', phase.focusing ? TO_FOCUS : TO_REST);
+        }
+
+        function renderPomodoro() {
+            const active = pomodoro.running || pomodoro.elapsed > 0;
+            const input = readPomodoro();
+            if (active) {
+                const phase = currentPhase();
+                const name = phase.focusing ? '集中' : '休憩';
+                setText('pomodoro-phase', `${name}時間`);
+                setText('pomodoro-time', formatLeft(phase.left));
+                setText('pomodoro-status', `${phase.round}サイクル目${pomodoro.running ? '' : '(一時停止中)'}`);
+                setText('mini-pomodoro', `${name} ${formatLeft(phase.left)}`);
+                $('pomodoro-phase').classList.toggle('rest', !phase.focusing);
+            } else {
+                setText('pomodoro-phase', '集中時間');
+                setText('pomodoro-time', input.error ? '--:--' : formatLeft(input.focus));
+                setText('pomodoro-status', 'リセットするまで、集中と休憩を自動で繰り返します');
+                setText('mini-pomodoro', '');
+                $('pomodoro-phase').classList.remove('rest');
+            }
+            setText('pomodoro-main', mainLabel(pomodoro));
+            $('pomodoro-reset').disabled = !active;
+            $('pomodoro-fields').disabled = active;
+        }
+
+        $('pomodoro-form').addEventListener('submit', event => {
+            event.preventDefault();
+            unlockAudio();
+            if (pomodoro.running) {
+                pomodoro.pause();
+                stopSound('pomodoro');
+            } else {
+                if (!pomodoro.elapsed) {
+                    const input = readPomodoro();
+                    setText('pomodoro-error', input.error || '');
+                    if (input.error) return;
+                    cycle = input;
+                    lastPhase = 0;
+                }
+                pomodoro.start();
+            }
+            $('pomodoro-main').focus();
+            refresh();
+        });
+
+        $('pomodoro-reset').addEventListener('click', () => {
+            pomodoro.reset();
+            stopSound('pomodoro');
+            refresh();
+            $('pomodoro-main').focus();
+        });
+
+        for (const id of ['focus', 'rest']) {
+            $(id).addEventListener('input', () => {
+                setText('pomodoro-error', readPomodoro().error || '');
+                saveSettings();
+                renderPomodoro();
+            });
+        }
+
+        // ---- 切り替えタブ ----
+
+        function selectTab(name) {
+            currentTab = name;
+            for (const tab of TABS) {
+                const selected = tab === name;
+                $(`tab-${tab}`).setAttribute('aria-selected', selected);
+                $(`tab-${tab}`).tabIndex = selected ? 0 : -1;
+                $(`panel-${tab}`).hidden = !selected;
+            }
+            animateStopwatch();
+        }
+
+        for (const tab of TABS) {
+            $(`tab-${tab}`).addEventListener('click', () => {
+                selectTab(tab);
+                saveSettings();
+            });
+        }
+
+        document.querySelector('.tabs').addEventListener('keydown', event => {
+            const index = TABS.indexOf(currentTab);
+            const next = { ArrowRight: index + 1, ArrowLeft: index - 1 + TABS.length, Home: 0, End: TABS.length - 1 }[event.key];
+            if (next === undefined) return;
+            event.preventDefault();
+            selectTab(TABS[next % TABS.length]);
+            $(`tab-${currentTab}`).focus();
+            saveSettings();
+        });
+
+        // ---- 定期処理 ----
+
+        function tick() {
+            checkTimer();
+            checkPomodoro();
+            if (document.hidden) return;
+            renderClock();
+            renderStopwatch();
+            renderTimer();
+            renderPomodoro();
+        }
+
+        // 裏のタブではsetIntervalが最大1分間隔に間引かれるため、対象外のWeb Workerから合図を送る
+        const ticker = (() => {
+            let id;
+            try {
+                const source = 'let id; onmessage = e => { clearInterval(id); if (e.data) id = setInterval(() => postMessage(0), 100); };';
+                const worker = new Worker(URL.createObjectURL(new Blob([source], { type: 'text/javascript' })));
+                worker.onmessage = tick;
+                return on => worker.postMessage(on);
+            } catch {
+                return on => {
+                    clearInterval(id);
+                    if (on) id = setInterval(tick, 100);
+                };
+            }
+        })();
+
+        // 計測の状態や表示状態が変わったときに呼ぶ
+        function refresh() {
+            ticker(!document.hidden || timer.running || pomodoro.running);
+            updateScreenLock();
+            updateTabLock();
+            tick();
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && audio) unlockAudio();
+            refresh();
+        });
+
+        $('sound').addEventListener('change', () => {
+            if ($('sound').checked) unlockAudio();
+            else Object.keys(playing).forEach(stopSound);
+            $('sound-test').disabled = !$('sound').checked;
+            saveSettings();
+        });
+
+        $('awake').addEventListener('change', () => {
+            updateScreenLock();
+            saveSettings();
+        });
+
+        $('sound-test').addEventListener('click', () => {
+            unlockAudio();
+            play('test', TO_FOCUS);
+        });
+
+        // 誤って閉じて計測が消えるのを防ぐ
+        window.addEventListener('beforeunload', event => {
+            if (meters.some(meter => meter.running)) event.preventDefault();
+        });
+
+        loadSettings();
+        $('awake-label').hidden = !navigator.wakeLock;
+        $('sound-test').disabled = !$('sound').checked;
+        selectTab(currentTab);
+        refresh();
+    </script>
+</body>
+</html>

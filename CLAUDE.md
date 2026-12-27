@@ -10,6 +10,7 @@ GitHub Pagesで https://fa0301.github.io/ に公開している。`master`への
 - `index.html`: トップページ。ツールの一覧
 - `utm/`: UTMパラメータ・QRコード作成ツール。新しいツールを作るときの手本にする
   - `utm/qrcode.js`: 外部ライブラリ(MIT)。編集せず、ライセンス表記も消さない
+- `_config.yml`: GitHub Pagesの設定。サイトに出さないファイルを`exclude`に書く(このファイルも対象)
 - 上記以外: 2020〜2023年の学習・計測テスト用ページ。入口は`tests.html`
   - `html`、`css`、`javascript`、`ajax`、`welcome`、`testcontents`、`list`は拡張子がないが、`tests.html`が読み込むファイルなので、消したり改名したりしない
   - 依頼がない限り変更しない。古い書き方(jQuery、タブインデントなど)を新しいページに持ち込まない

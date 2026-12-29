@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-P4VT7G54');</script>
+    <!-- End Google Tag Manager -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marketing Technology Inspector | サイトの利用ツールを調べる</title>
+    <meta name="description" content="ドメインを入力すると、サイトで使われているCMS、EC、アクセス解析、タグ管理、広告、MA、CMPなどを調べて一覧にする無料ツールです。">
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg: #f4f6fa;
+            --panel: #ffffff;
+            --text: #18213a;
+            --muted: #5a6580;
+            --line: #ccd3e0;
+            --accent: #2746c7;
+            --on-accent: #ffffff;
+            --warn: #8a4b00;
+            --error: #b3261e;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #121725;
+                --panel: #1b2233;
+                --text: #e6eaf5;
+                --muted: #a3aec6;
+                --line: #3a455f;
+                --accent: #9db2ff;
+                --on-accent: #121725;
+                --warn: #f0b566;
+                --error: #ff9d94;
+            }
+        }
+
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+            line-height: 1.6;
+        }
+
+        main {
+            flex: 1 0 auto;
+            width: 100%;
+            max-width: 52rem;
+            margin: 0 auto;
+            padding: 2rem 1.25rem 4rem;
+        }
+
+        h1 { margin: 0 0 0.25rem; font-size: 1.6rem; line-height: 1.35; }
+        h2 { margin: 0; font-size: 1.15rem; }
+        h3 { margin: 0; font-size: 1rem; }
+        .lead { margin: 0 0 1.75rem; color: var(--muted); }
+
+        form label { display: block; font-weight: 600; }
+        .search { display: flex; gap: 0.6rem; margin-top: 0.25rem; }
+
+        input {
+            flex: 1 1 auto;
+            min-width: 0;
+            padding: 0.55rem 0.7rem;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: var(--panel);
+            color: inherit;
+            font: inherit;
+        }
+
+        input::placeholder { color: var(--muted); opacity: 0.8; }
+
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        button {
+            flex: none;
+            padding: 0.5rem 1.4rem;
+            border: 1px solid var(--accent);
+            border-radius: 6px;
+            background: var(--accent);
+            color: var(--on-accent);
+            font: inherit;
+            cursor: pointer;
+        }
+
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .privacy { margin: 0.6rem 0 0; color: var(--muted); font-size: 0.875rem; }
+        #message { min-height: 1.6rem; margin: 0.9rem 0 0; }
+        #message.error { color: var(--error); }
+
+        #result { margin-top: 1.5rem; }
+        .target { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+        .warnings { margin: 0.75rem 0 0; padding: 0; list-style: none; color: var(--warn); font-size: 0.9rem; }
+
+        #categories { margin-top: 1.25rem; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+
+        .category {
+            display: grid;
+            grid-template-columns: 13rem minmax(0, 1fr);
+            gap: 0.5rem 1.5rem;
+            padding: 1rem 1.25rem;
+        }
+
+        .category + .category { border-top: 1px solid var(--line); }
+        .category ul { margin: 0; padding: 0; list-style: none; }
+        .category li + li { margin-top: 0.75rem; }
+        .none { margin: 0; color: var(--muted); }
+        .name { font-weight: 600; overflow-wrap: anywhere; }
+
+        .place {
+            display: inline-block;
+            margin-left: 0.5rem;
+            padding: 0 0.5rem;
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            color: var(--muted);
+            font-size: 0.8rem;
+        }
+
+        .evidence { margin: 0; color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }
+
+        .guide { margin-top: 2.5rem; }
+        .guide ul { margin: 0.5rem 0 0; padding-left: 1.25rem; }
+        .guide li + li { margin-top: 0.35rem; }
+
+        @media (max-width: 600px) {
+            .category { grid-template-columns: minmax(0, 1fr); }
+        }
+
+        /* 全ページ共通のヘッダー */
+        .site-header {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0 1.5rem;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 52rem;
+            margin: 0 auto;
+            padding: 0.5rem 1.25rem;
+            font-size: 0.95rem;
+        }
+
+        .site-header nav { display: flex; gap: 1.5rem; }
+        .site-header a { padding: 0.4rem 0; color: var(--text); text-decoration: none; }
+        .site-header a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 0.3em; }
+        .site-header [aria-current] { color: var(--accent); }
+        .site-header .site-top { font-weight: 600; }
+
+        /* 全ページ共通のフッター */
+        .site-footer {
+            padding: 1.5rem 1.25rem;
+            border-top: 1px solid var(--line);
+            text-align: center;
+        }
+
+        .site-footer nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; justify-content: center; }
+        .site-footer a { color: var(--accent); }
+        .site-footer p { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.875rem; }
+        :is(.site-header, .site-footer) a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    </style>
+</head>
+<body>
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P4VT7G54"
+    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
+    <header class="site-header">
+        <a class="site-top" href="https://kim-nj.cc/">kim-njのサイト</a>
+        <nav aria-label="サイト全体">
+            <a href="https://blog.kim-nj.cc/">ブログ</a>
+            <a href="/">ウェブツール</a>
+        </nav>
+    </header>
+    <main>
+        <h1>Marketing Technology Inspector</h1>
+        <p class="lead">サイトのドメインを入力すると、使われているCMSやアクセス解析、広告、MAなどのツールを調べます。</p>
+
+        <!-- data-clarity-mask: 調べたサイトをMicrosoft Clarityの画面記録に残さない -->
+        <form id="form" data-clarity-mask="true" novalidate>
+            <label for="site">調べるサイトのドメインまたはURL</label>
+            <div class="search">
+                <input id="site" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="example.com" aria-describedby="privacy message">
+                <button id="submit" type="submit">調べる</button>
+            </div>
+            <p id="privacy" class="privacy">入力したドメインやURLは、ページを取得するために当サイトの中継サーバー(Cloudflare Workers)へ送信します。中継サーバーには保存しません。</p>
+        </form>
+        <p id="message" role="status"></p>
+
+        <section id="result" data-clarity-mask="true" aria-labelledby="result-title" hidden>
+            <h2 id="result-title">調査結果</h2>
+            <p id="target" class="target"></p>
+            <ul id="warnings" class="warnings"></ul>
+            <div id="categories"></div>
+        </section>
+
+        <section class="guide" aria-labelledby="guide-title">
+            <h2 id="guide-title">結果の見方</h2>
+            <ul>
+                <li>入力した1ページのHTML、HTTPヘッダー、Cookie名と、GTMコンテナの公開情報から推定しています。</li>
+                <li>「検出なし」は、使っていないという意味ではありません。サーバー側だけで動くツールや、ほかのスクリプトが後から読み込むツールは見つけられません。</li>
+                <li>nginxやApacheなど、ウェブサーバーの種類は判定できません。</li>
+                <li>「GTM内」は、GTMコンテナに設定があるという意味です。このページで実際に動いているとは限りません。</li>
+                <li>フォームや購入に関するツールは、そのページのURLを入力すると見つかりやすくなります。</li>
+            </ul>
+        </section>
+    </main>
+    <footer class="site-footer">
+        <nav aria-label="フッター">
+            <a href="https://kim-nj.cc/">kim-njのサイト</a>
+            <a href="https://blog.kim-nj.cc/">ブログの記事一覧</a>
+            <a href="/">ウェブツール一覧</a>
+        </nav>
+        <p>アクセス状況の計測にGoogle アナリティクスを使用しています。</p>
+    </footer>
+
+    <script>
+        const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:8787' : 'https://api.kim-nj.cc';
+        const MAX_CONTAINERS = 3;
+
+        const CATEGORIES = {
+            cms: 'CMS・サイト構築基盤',
+            ec: 'ECプラットフォーム',
+            analytics: 'アクセス解析ツール',
+            tag: 'タグ管理ツール',
+            ads: '広告メディア',
+            crm: 'MA、CRM、フォーム管理ツール',
+            cmp: 'CMP・Cookie同意管理ツール',
+            tech: 'ミドルウェア・フレームワーク'
+        };
+
+        // 判定ルール。どれか1つでも当てはまれば検出とする
+        //   url:    'example.com'はそのドメインとサブドメイン、'example.com/a'はさらにパスの先頭、'/a/'はパスの一部に一致
+        //   names:  スクリプト内の変数名・関数名。'#'付きは要素のid、'@'付きは属性名
+        //   id:     計測IDの先頭    gtm: GTMの標準タグの種類
+        //   header: ヘッダー名と値の正規表現(nullは有無だけ)    cookie: Cookie名    meta: metaのnameとcontent
+        const RULES = [
+            // CMS・サイト構築基盤
+            { cat: 'cms', name: 'WordPress', url: ['/wp-content/', '/wp-includes/'], meta: { generator: /^WordPress/i }, header: { link: /api\.w\.org/ } },
+            { cat: 'cms', name: 'Movable Type', meta: { generator: /^Movable Type/i } },
+            { cat: 'cms', name: 'PowerCMS', meta: { generator: /PowerCMS/i } },
+            { cat: 'cms', name: 'a-blog cms', meta: { generator: /a-blog cms/i } },
+            { cat: 'cms', name: 'concrete CMS', url: ['/concrete/js/', '/concrete/css/'], meta: { generator: /^concrete/i } },
+            { cat: 'cms', name: 'Drupal', url: ['/sites/default/files/', '/core/misc/drupal'], names: ['drupalSettings', 'Drupal'], meta: { generator: /^Drupal/i }, header: { 'x-generator': /Drupal/i, 'x-drupal-cache': null } },
+            { cat: 'cms', name: 'Joomla!', meta: { generator: /^Joomla/i } },
+            { cat: 'cms', name: 'TYPO3', url: ['/typo3conf/', '/typo3temp/'], meta: { generator: /^TYPO3/i } },
+            { cat: 'cms', name: 'Adobe Experience Manager', url: ['/etc.clientlibs/', '/content/dam/', '/etc/designs/'] },
+            { cat: 'cms', name: 'Sitecore', url: ['/-/media/'], cookie: /^SC_ANALYTICS_GLOBAL_COOKIE$/ },
+            { cat: 'cms', name: 'HubSpot CMS', url: ['/hs-fs/', '/_hcms/'], meta: { generator: /^HubSpot/i } },
+            { cat: 'cms', name: 'Wix', url: ['parastorage.com', 'wixstatic.com'], meta: { generator: /^Wix/i }, header: { 'x-wix-request-id': null } },
+            { cat: 'cms', name: 'Squarespace', url: ['static1.squarespace.com', 'assets.squarespace.com'] },
+            { cat: 'cms', name: 'Webflow', url: ['website-files.com'], names: ['@data-wf-site'], meta: { generator: /^Webflow/i } },
+            { cat: 'cms', name: 'STUDIO', url: ['storage.googleapis.com/studio-design-asset-files', 'storage.googleapis.com/studio-cms-assets'] },
+            { cat: 'cms', name: 'Framer', url: ['framerusercontent.com'], meta: { generator: /^Framer/i } },
+            { cat: 'cms', name: 'Jimdo', url: ['jimcdn.com', 'jimstatic.com', 'jimdo.com'] },
+            { cat: 'cms', name: 'ペライチ', url: ['peraichi.com'] },
+            { cat: 'cms', name: 'はてなブログ', url: ['cdn.blog.st-hatena.com'] },
+            { cat: 'cms', name: 'note', url: ['assets.st-note.com'] },
+            { cat: 'cms', name: 'Blogger', meta: { generator: /^blogger/i } },
+            { cat: 'cms', name: 'Ghost', meta: { generator: /^Ghost/i } },
+            { cat: 'cms', name: 'microCMS', url: ['microcms-assets.io', 'microcms.io'] },
+            { cat: 'cms', name: 'Contentful', url: ['ctfassets.net'] },
+            { cat: 'cms', name: 'Sanity', url: ['cdn.sanity.io'] },
+
+            // ECプラットフォーム
+            { cat: 'ec', name: 'Shopify', url: ['cdn.shopify.com', '/cdn/shop/', '/cdn/shopifycloud/'], header: { 'powered-by': /Shopify/i, 'x-shopid': null }, cookie: /^_shopify_/ },
+            { cat: 'ec', name: 'EC-CUBE', cookie: /^eccube/i, meta: { 'eccube-csrf-token': null } },
+            { cat: 'ec', name: 'BASE', url: ['thebase.in', 'thebase.com'] },
+            { cat: 'ec', name: 'STORES', url: ['stores.jp'] },
+            { cat: 'ec', name: 'カラーミーショップ', url: ['shop-pro.jp'] },
+            { cat: 'ec', name: 'MakeShop', url: ['makeshop.jp'] },
+            { cat: 'ec', name: 'futureshop', url: ['future-shop.jp'] },
+            { cat: 'ec', name: 'ecforce', url: ['ec-force.com'] },
+            { cat: 'ec', name: 'WooCommerce', url: ['/plugins/woocommerce/'], names: ['wc_add_to_cart_params'], cookie: /^woocommerce_/, meta: { generator: /^WooCommerce/i } },
+            { cat: 'ec', name: 'Adobe Commerce(Magento)', url: ['/static/frontend/', '/pub/static/'], header: { 'x-magento-cache-debug': null, 'x-magento-tags': null }, cookie: /^mage-/ },
+            { cat: 'ec', name: 'Salesforce Commerce Cloud', url: ['demandware.net', 'demandware.edgesuite.net', '/on/demandware.'], cookie: /^(dwsid|dwanonymous_)/ },
+            { cat: 'ec', name: 'BigCommerce', url: ['bigcommerce.com'] },
+            { cat: 'ec', name: 'PrestaShop', names: ['prestashop'], cookie: /^PrestaShop-/, meta: { generator: /^PrestaShop/i } },
+
+            // アクセス解析ツール
+            { cat: 'analytics', name: 'Google アナリティクス 4', id: 'G-', gtm: ['__gaawe', '__gaawc'] },
+            { cat: 'analytics', name: 'ユニバーサル アナリティクス(提供終了)', id: 'UA-', url: ['google-analytics.com/analytics.js', 'google-analytics.com/ga.js'], gtm: ['__ua'] },
+            { cat: 'analytics', name: 'Adobe Analytics', url: ['omtrdc.net', '2o7.net'], names: ['AppMeasurement', 's_gi'] },
+            { cat: 'analytics', name: 'Microsoft Clarity', url: ['clarity.ms'], names: ['clarity'] },
+            { cat: 'analytics', name: 'Hotjar', url: ['hotjar.com'], names: ['_hjSettings'], gtm: ['__hjtc'] },
+            { cat: 'analytics', name: 'Contentsquare', url: ['contentsquare.net'] },
+            { cat: 'analytics', name: 'Crazy Egg', url: ['crazyegg.com'], gtm: ['__cegg'] },
+            { cat: 'analytics', name: 'Mouseflow', url: ['mouseflow.com'] },
+            { cat: 'analytics', name: 'FullStory', url: ['fullstory.com'] },
+            { cat: 'analytics', name: 'Ptengine', url: ['ptengine.jp', 'ptengine.com'] },
+            { cat: 'analytics', name: 'User Insight / User Heat', url: ['nakanohito.jp', 'userlocal.jp'] },
+            { cat: 'analytics', name: 'ミエルカヒートマップ', url: ['mieru-ca.com'] },
+            { cat: 'analytics', name: 'SiTest', url: ['sitest.jp'] },
+            { cat: 'analytics', name: 'アドエビス', url: ['ebis.ne.jp'] },
+            { cat: 'analytics', name: 'Mixpanel', url: ['mxpnl.com', 'mixpanel.com'], names: ['mixpanel'] },
+            { cat: 'analytics', name: 'Amplitude', url: ['amplitude.com'], names: ['amplitude'] },
+            { cat: 'analytics', name: 'Heap', url: ['heapanalytics.com'] },
+            { cat: 'analytics', name: 'Matomo', url: ['matomo.cloud', '/matomo.js', '/piwik.js'], names: ['_paq'] },
+            { cat: 'analytics', name: 'Plausible', url: ['plausible.io'] },
+            { cat: 'analytics', name: 'Cloudflare Web Analytics', url: ['static.cloudflareinsights.com'] },
+            { cat: 'analytics', name: 'VWO', url: ['visualwebsiteoptimizer.com'], names: ['_vwo_code'] },
+            { cat: 'analytics', name: 'Optimizely', url: ['optimizely.com'] },
+
+            // タグ管理ツール
+            { cat: 'tag', name: 'Google タグマネージャー', id: 'GTM-', url: ['googletagmanager.com/gtm.js', 'googletagmanager.com/ns.html'] },
+            { cat: 'tag', name: 'Google タグ(gtag.js)', url: ['googletagmanager.com/gtag/js'], gtm: ['__googtag'] },
+            { cat: 'tag', name: 'Yahoo!タグマネージャー', url: ['yjtag.jp'] },
+            { cat: 'tag', name: 'Adobe Experience Platform Tags', url: ['assets.adobedtm.com'], names: ['_satellite'] },
+            { cat: 'tag', name: 'Tealium iQ', url: ['tiqcdn.com'], names: ['utag_data'] },
+            { cat: 'tag', name: 'Ensighten', url: ['ensighten.com'] },
+            { cat: 'tag', name: 'Commanders Act', url: ['tagcommander.com'] },
+            { cat: 'tag', name: 'Segment', url: ['cdn.segment.com'] },
+
+            // 広告メディア
+            { cat: 'ads', name: 'Google 広告', id: 'AW-', url: ['googleadservices.com', 'googleads.g.doubleclick.net/pagead/viewthroughconversion'], names: ['google_conversion_id'], gtm: ['__awct', '__sp'] },
+            { cat: 'ads', name: 'Floodlight(Campaign Manager 360)', id: 'DC-', url: ['fls.doubleclick.net'], gtm: ['__flc', '__fls'] },
+            { cat: 'ads', name: 'Google AdSense', url: ['pagead2.googlesyndication.com/pagead/js/adsbygoogle.js', 'pagead2.googlesyndication.com/pagead/show_ads.js'], names: ['adsbygoogle'] },
+            { cat: 'ads', name: 'Google アド マネージャー', url: ['securepubads.g.doubleclick.net', 'googletagservices.com/tag/js/gpt.js'] },
+            { cat: 'ads', name: 'Yahoo!広告', url: ['s.yimg.jp/images/listing/tool/cv', 'yjtag.yahoo.co.jp', 'b91.yahoo.co.jp', 'b92.yahoo.co.jp', 'b97.yahoo.co.jp', 'b98.yahoo.co.jp'], names: ['yjDataLayer', 'yahoo_conversion_id', 'yahoo_retargeting_id', 'yjad_conversion'] },
+            { cat: 'ads', name: 'Meta(Facebook・Instagram)', url: ['connect.facebook.net/en_US/fbevents.js', 'connect.facebook.net/ja_JP/fbevents.js', 'connect.facebook.net/signals', 'facebook.com/tr'], names: ['fbq'] },
+            { cat: 'ads', name: 'X(Twitter)', url: ['static.ads-twitter.com', 'analytics.twitter.com', 't.co/i/adsct'], names: ['twq'], gtm: ['__twitter_website_tag'] },
+            { cat: 'ads', name: 'LINE', url: ['d.line-scdn.net/n/line_tag', 'tr.line.me'] },
+            { cat: 'ads', name: 'TikTok', url: ['analytics.tiktok.com'], names: ['ttq'] },
+            { cat: 'ads', name: 'Microsoft 広告', url: ['bat.bing.com'], names: ['uetq'], gtm: ['__baut'] },
+            { cat: 'ads', name: 'LinkedIn', url: ['snap.licdn.com', 'px.ads.linkedin.com'], names: ['_linkedin_partner_id', '_linkedin_data_partner_ids'], gtm: ['__bzi'] },
+            { cat: 'ads', name: 'Pinterest', url: ['s.pinimg.com/ct', 'ct.pinterest.com'], names: ['pintrk'] },
+            { cat: 'ads', name: 'Snapchat', url: ['sc-static.net/scevent.min.js'], names: ['snaptr'] },
+            { cat: 'ads', name: 'Reddit', url: ['redditstatic.com/ads'], names: ['rdt'] },
+            { cat: 'ads', name: 'Amazon Ads', url: ['amazon-adsystem.com'] },
+            { cat: 'ads', name: 'Criteo', url: ['criteo.com', 'criteo.net'], names: ['criteo_q'], gtm: ['__crto'] },
+            { cat: 'ads', name: 'RTB House', url: ['creativecdn.com'] },
+            { cat: 'ads', name: 'The Trade Desk', url: ['adsrvr.org'] },
+            { cat: 'ads', name: 'AdRoll', url: ['adroll.com'], names: ['adroll_adv_id'], gtm: ['__asp'] },
+            { cat: 'ads', name: 'Taboola', url: ['taboola.com'], names: ['_tfa'] },
+            { cat: 'ads', name: 'Outbrain', url: ['outbrain.com'], names: ['obApi'] },
+            { cat: 'ads', name: 'SmartNews Ads', url: ['smartnews-ads.com'] },
+            { cat: 'ads', name: 'LOGLY', url: ['logly.co.jp'] },
+            { cat: 'ads', name: 'popIn', url: ['popin.cc'] },
+            { cat: 'ads', name: 'MicroAd', url: ['microad.jp', 'microad.net'] },
+            { cat: 'ads', name: 'FreakOut', url: ['fout.jp'] },
+            { cat: 'ads', name: 'Geniee', url: ['genieesspv.jp', 'gsspcln.jp'] },
+            { cat: 'ads', name: 'i-mobile', url: ['i-mobile.co.jp'] },
+            { cat: 'ads', name: 'A8.net', url: ['a8.net'] },
+            { cat: 'ads', name: 'バリューコマース', url: ['valuecommerce.com', 'valuecommerce.ne.jp'] },
+            { cat: 'ads', name: 'afb', url: ['afi-b.com'] },
+
+            // MA、CRM、フォーム管理ツール
+            { cat: 'crm', name: 'HubSpot', url: ['hs-scripts.com', 'hs-analytics.net', 'hsforms.net', 'hsforms.com', 'hs-banner.com'], names: ['hbspt', '_hsq'] },
+            { cat: 'crm', name: 'Adobe Marketo Engage', url: ['marketo.net', 'marketo.com'], names: ['Munchkin', 'MktoForms2'] },
+            { cat: 'crm', name: 'Salesforce Account Engagement(Pardot)', url: ['pardot.com'], names: ['piAId'] },
+            { cat: 'crm', name: 'Salesforce Marketing Cloud', url: ['exacttarget.com', 'igodigital.com', 'evgnet.com'] },
+            { cat: 'crm', name: 'Salesforce', url: ['service.force.com', 'webto.salesforce.com', 'salesforceliveagent.com'] },
+            { cat: 'crm', name: 'Oracle Eloqua', url: ['en25.com', 'eloqua.com'], names: ['_elqQ'] },
+            { cat: 'crm', name: 'SATORI', url: ['satr.jp', 'satori.segs.jp'] },
+            { cat: 'crm', name: 'BowNow', url: ['bownow.jp'] },
+            { cat: 'crm', name: 'List Finder', url: ['list-finder.jp'] },
+            { cat: 'crm', name: 'Kairos3', url: ['kairosmarketing.net'] },
+            { cat: 'crm', name: 'b→dash', url: ['smart-bdash.com'] },
+            { cat: 'crm', name: 'KARTE', url: ['karte.io'] },
+            { cat: 'crm', name: 'Repro', url: ['reproio.com'] },
+            { cat: 'crm', name: 'Treasure Data', url: ['treasuredata.com'] },
+            { cat: 'crm', name: 'Braze', url: ['appboycdn.com', 'braze.com'] },
+            { cat: 'crm', name: 'Klaviyo', url: ['klaviyo.com'] },
+            { cat: 'crm', name: 'Mailchimp', url: ['chimpstatic.com', 'list-manage.com'] },
+            { cat: 'crm', name: 'ActiveCampaign', url: ['trackcmp.net', 'activehosted.com'] },
+            { cat: 'crm', name: 'Zendesk', url: ['zdassets.com'] },
+            { cat: 'crm', name: 'Intercom', url: ['intercom.io', 'intercomcdn.com'], names: ['intercomSettings'] },
+            { cat: 'crm', name: 'チャネルトーク', url: ['channel.io'] },
+            { cat: 'crm', name: 'Typeform', url: ['typeform.com'] },
+            { cat: 'crm', name: 'Google フォーム', url: ['docs.google.com/forms'] },
+            { cat: 'crm', name: 'Microsoft Forms', url: ['forms.office.com', 'forms.cloud.microsoft'] },
+            { cat: 'crm', name: 'formrun', url: ['form.run'] },
+            { cat: 'crm', name: 'フォームメーラー', url: ['formmailer.jp'] },
+            { cat: 'crm', name: 'formzu', url: ['formzu.net', 'formzu.com'] },
+            { cat: 'crm', name: 'Tayori', url: ['tayori.com'] },
+            { cat: 'crm', name: 'Contact Form 7', url: ['/plugins/contact-form-7/'] },
+            { cat: 'crm', name: 'MW WP Form', url: ['/plugins/mw-wp-form/'] },
+            { cat: 'crm', name: 'Gravity Forms', url: ['/plugins/gravityforms/'] },
+
+            // CMP・Cookie同意管理ツール
+            { cat: 'cmp', name: 'OneTrust', url: ['cookielaw.org', 'onetrust.com'], names: ['OptanonWrapper'] },
+            { cat: 'cmp', name: 'Cookiebot', url: ['cookiebot.com', 'cookiebot.eu'] },
+            { cat: 'cmp', name: 'TrustArc', url: ['trustarc.com'] },
+            { cat: 'cmp', name: 'Usercentrics', url: ['usercentrics.eu'] },
+            { cat: 'cmp', name: 'Didomi', url: ['privacy-center.org'], names: ['didomiConfig', 'didomiOnReady'] },
+            { cat: 'cmp', name: 'Sourcepoint', url: ['sp-prod.net', 'privacy-mgmt.com'] },
+            { cat: 'cmp', name: 'Osano', url: ['cmp.osano.com'] },
+            { cat: 'cmp', name: 'Termly', url: ['app.termly.io'] },
+            { cat: 'cmp', name: 'iubenda', url: ['iubenda.com'], names: ['_iub'] },
+            { cat: 'cmp', name: 'CookieYes', url: ['cdn-cookieyes.com', '/plugins/cookie-law-info/'] },
+            { cat: 'cmp', name: 'Complianz', url: ['/plugins/complianz-gdpr'] },
+            { cat: 'cmp', name: 'CookieFirst', url: ['cookiefirst.com'] },
+            { cat: 'cmp', name: 'webtru', url: ['webtru.io'] },
+            { cat: 'cmp', name: 'STRIGHT', url: ['stright.bizris.com'] },
+            { cat: 'cmp', name: 'Google プライバシーとメッセージ', url: ['fundingchoicesmessages.google.com'] },
+
+            // ミドルウェア・フレームワーク(serverヘッダーは中継時に書き換わるので使えない)
+            { cat: 'tech', name: 'Varnish', header: { via: /varnish/i, 'x-varnish': null } },
+            { cat: 'tech', name: 'Cloudflare', header: { nel: /cf-nel/, 'cf-mitigated': null }, cookie: /^(__cf_bm|_cfuvid|__cfruid|cf_clearance)$/, url: ['/cdn-cgi/'] },
+            { cat: 'tech', name: 'Amazon CloudFront', header: { via: /CloudFront/i, 'x-amz-cf-id': null } },
+            { cat: 'tech', name: 'Amazon S3', header: { 'x-amz-id-2': null } },
+            { cat: 'tech', name: 'AWS Elastic Load Balancing', cookie: /^AWS(ALB|ELB)/ },
+            { cat: 'tech', name: 'Akamai', header: { 'x-akamai-transformed': null }, cookie: /^(ak_bmsc|_abck|bm_sz)$/ },
+            { cat: 'tech', name: 'Fastly', header: { 'x-served-by': /^cache-/i, 'x-fastly-request-id': null } },
+            { cat: 'tech', name: 'Imperva', cookie: /^(visid_incap_|incap_ses_)/ },
+            { cat: 'tech', name: 'Google Cloud', header: { via: /1\.1 google/i } },
+            { cat: 'tech', name: 'Microsoft Azure', header: { 'x-azure-ref': null }, cookie: /^ARRAffinity/ },
+            { cat: 'tech', name: 'Vercel', header: { 'x-vercel-id': null } },
+            { cat: 'tech', name: 'Netlify', header: { 'x-nf-request-id': null } },
+            { cat: 'tech', name: 'GitHub Pages', header: { 'x-github-request-id': null } },
+            { cat: 'tech', name: 'PHP', header: { 'x-powered-by': /^PHP/i }, cookie: /^PHPSESSID$/ },
+            { cat: 'tech', name: 'Laravel', cookie: /^laravel_session$/ },
+            { cat: 'tech', name: 'ASP.NET', header: { 'x-powered-by': /ASP\.NET/i, 'x-aspnet-version': null }, cookie: /^(ASP\.NET_SessionId|\.AspNetCore\.)/ },
+            { cat: 'tech', name: 'Java', cookie: /^JSESSIONID$/ },
+            { cat: 'tech', name: 'Express', header: { 'x-powered-by': /^Express/i } },
+            { cat: 'tech', name: 'Next.js', url: ['/_next/'], names: ['#__NEXT_DATA__', '__next_f'], header: { 'x-powered-by': /^Next\.js/i } },
+            { cat: 'tech', name: 'Nuxt', url: ['/_nuxt/'], names: ['__NUXT__', '#__nuxt'] },
+            { cat: 'tech', name: 'Gatsby', names: ['#___gatsby'], meta: { generator: /^Gatsby/i } },
+            { cat: 'tech', name: 'Astro', url: ['/_astro/'], meta: { generator: /^Astro/i } },
+            { cat: 'tech', name: 'SvelteKit', url: ['/_app/immutable/'] },
+            { cat: 'tech', name: 'Remix', names: ['__remixContext'] },
+            { cat: 'tech', name: 'Hugo', meta: { generator: /^Hugo/i } },
+            { cat: 'tech', name: 'Jekyll', meta: { generator: /^Jekyll/i } },
+            { cat: 'tech', name: 'Angular', names: ['@ng-version'] },
+            { cat: 'tech', name: 'React', names: ['@data-reactroot'], url: ['/react-dom.', '/react.production.'] },
+            { cat: 'tech', name: 'Vue.js', url: ['/vue.min.js', '/vue.global.', '/npm/vue@'] },
+            { cat: 'tech', name: 'jQuery', url: ['code.jquery.com', '/jquery.min.js', '/jquery.js', '/jquery-1.', '/jquery-2.', '/jquery-3.'] },
+            { cat: 'tech', name: 'Bootstrap', url: ['/bootstrap.min.', '/bootstrap.bundle.', '/bootstrap.css'] },
+            { cat: 'tech', name: 'Tailwind CSS(CDN)', url: ['cdn.tailwindcss.com'] },
+            { cat: 'tech', name: 'Google reCAPTCHA', url: ['google.com/recaptcha', 'recaptcha.net'] },
+            { cat: 'tech', name: 'New Relic', url: ['js-agent.newrelic.com'], names: ['NREUM'] },
+            { cat: 'tech', name: 'Datadog', url: ['datadoghq-browser-agent.com'], names: ['DD_RUM'] },
+            { cat: 'tech', name: 'Sentry', url: ['sentry-cdn.com', 'sentry.io'] }
+        ];
+
+        const ERRORS = {
+            invalid_input: '入力したドメインを読み取れません。「example.com」や「https://example.com/」の形で入力してください。',
+            blocked_host: 'このアドレスは調べられません。IPアドレスや社内向けの名前、ポート番号付きのURLではなく、公開サイトのドメインを入力してください。',
+            fetch_failed: 'サイトに接続できませんでした。ドメインのつづりと、ブラウザで開けるかを確認してください。',
+            too_many_redirects: '転送が多すぎて、ページを取得できませんでした。転送先のURLを直接入力してください。',
+            timeout: 'サイトの応答に時間がかかりすぎたため、中断しました。時間をおいてもう一度試してください。',
+            rate_limited: '短い時間に調べた回数が上限を超えました。1分ほど待ってから、もう一度試してください。',
+            network: '中継サーバーから結果を受け取れませんでした。通信状況を確認してください。何度も起きる場合は、ページが大きすぎる可能性があるため、別のページのURLで試してください。',
+            internal: '調査中に問題が起きました。時間をおいてもう一度試してください。'
+        };
+
+        const $ = id => document.getElementById(id);
+
+        async function callApi(path, body) {
+            let response;
+            try {
+                response = await fetch(API + path, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+            } catch {
+                throw new Error('network');
+            }
+            const data = await response.json().catch(() => ({ error: 'internal' }));
+            if (!response.ok) throw new Error(data.error);
+            return data;
+        }
+
+        // ---- 判定 ----
+
+        function matchUrl(pattern, url) {
+            if (pattern.startsWith('/')) return url.includes(pattern);
+            const slash = pattern.indexOf('/');
+            const host = slash < 0 ? pattern : pattern.slice(0, slash);
+            const path = slash < 0 ? '' : pattern.slice(slash);
+            const urlSlash = url.indexOf('/');
+            const urlHost = urlSlash < 0 ? url : url.slice(0, urlSlash);
+            return (urlHost === host || urlHost.endsWith('.' + host)) && (urlSlash < 0 ? '' : url.slice(urlSlash)).startsWith(path);
+        }
+
+        // HTMLとGTMコンテナに共通する手がかり(URL、変数名、計測ID)を調べる
+        function findCommon(rule, source) {
+            const found = [];
+            if (rule.id) found.push(...source.ids.filter(id => id.startsWith(rule.id)));
+            const url = rule.url && source.urls.find(url => rule.url.some(pattern => matchUrl(pattern, url)));
+            if (url) found.push(url);
+            const name = rule.names && rule.names.find(name => source.names.includes(name));
+            if (name) found.push(name.startsWith('#') ? `id="${name.slice(1)}"` : name.startsWith('@') ? `${name.slice(1)}属性` : `スクリプト内の ${name}`);
+            return found;
+        }
+
+        function findInPage(rule, page) {
+            const found = findCommon(rule, page);
+            for (const [name, pattern] of Object.entries(rule.header || {})) {
+                if (pattern ? pattern.test(page.headers[name] || '') : page.headerNames.includes(name)) {
+                    found.push(pattern ? `ヘッダー ${name}: ${page.headers[name]}` : `ヘッダー ${name}`);
+                }
+            }
+            const cookie = rule.cookie && page.cookies.find(cookie => rule.cookie.test(cookie));
+            if (cookie) found.push(`Cookie ${cookie}`);
+            for (const [name, pattern] of Object.entries(rule.meta || {})) {
+                const meta = page.metas.find(meta => meta[0] === name && (!pattern || pattern.test(meta[1])));
+                if (meta) found.push(`meta ${name}${meta[1] ? ': ' + meta[1] : ''}`);
+            }
+            return found;
+        }
+
+        function findInGtm(rule, container) {
+            const found = findCommon(rule, container);
+            const type = rule.gtm && rule.gtm.find(type => container.types.includes(type));
+            if (type && !found.length) found.push('GTMの標準タグ');
+            return found.length ? [`${container.id}: ${found.join('、')}`] : [];
+        }
+
+        function detect(page, containers) {
+            return RULES.map(rule => ({
+                ...rule,
+                page: findInPage(rule, page),
+                gtm: containers.flatMap(container => findInGtm(rule, container))
+            })).filter(item => item.page.length || item.gtm.length);
+        }
+
+        // ---- 表示 ----
+
+        function element(tag, className, text) {
+            const node = document.createElement(tag);
+            if (className) node.className = className;
+            if (text) node.textContent = text;
+            return node;
+        }
+
+        function render(page, items, warnings) {
+            // リンクにすると、クリック時に調べたサイトのURLがアクセス解析へ送られるため、文字だけにする
+            $('target').textContent = `${page.url}(HTTPステータス ${page.status})`;
+            $('warnings').replaceChildren(...warnings.map(text => element('li', '', text)));
+            $('categories').replaceChildren(...Object.entries(CATEGORIES).map(([cat, label]) => {
+                const row = element('div', 'category');
+                row.append(element('h3', '', label));
+                const matched = items.filter(item => item.cat === cat);
+                if (!matched.length) {
+                    row.append(element('p', 'none', '検出なし'));
+                    return row;
+                }
+                const list = element('ul');
+                for (const item of matched) {
+                    const li = element('li');
+                    li.append(element('span', 'name', item.name));
+                    if (item.page.length) li.append(element('span', 'place', 'ページ内'));
+                    if (item.gtm.length) li.append(element('span', 'place', 'GTM内'));
+                    li.append(element('p', 'evidence', [...item.page, ...item.gtm].join(' / ')));
+                    list.append(li);
+                }
+                row.append(list);
+                return row;
+            }));
+            $('result').hidden = false;
+        }
+
+        function showMessage(text, isError = false) {
+            $('message').textContent = text;
+            $('message').className = isError ? 'error' : '';
+        }
+
+        $('form').addEventListener('submit', async event => {
+            event.preventDefault();
+            if ($('submit').disabled) return;
+            const site = $('site').value.trim();
+            $('result').hidden = true;
+            if (!site) {
+                showMessage('ドメインが入力されていません。「example.com」の形で入力してください。', true);
+                $('site').focus();
+                return;
+            }
+
+            $('submit').disabled = true;
+            showMessage('ページを調べています…');
+            try {
+                const page = await callApi('/inspector/page', { url: site });
+                const warnings = [];
+                if (page.status === 404) warnings.push('ページが見つかりませんでした(HTTPステータス 404)。URLのつづりを確認してください。下の結果は、エラーページから判定したものです。');
+                else if (page.status >= 400) warnings.push(`サイトが通常のページを返しませんでした(HTTPステータス ${page.status})。自動アクセスを拒否している可能性があり、結果は一部だけです。`);
+                if (!page.isHtml) warnings.push('このURLはHTMLのページではないため、HTTPヘッダーとCookie名だけで判定しました。');
+                if (page.truncated) warnings.push('ページが大きいため、先頭の約1MBだけを調べました。');
+
+                const ids = page.ids.filter(id => id.startsWith('GTM-'));
+                if (ids.length) showMessage('GTMコンテナを調べています…');
+                if (ids.length > MAX_CONTAINERS) warnings.push(`GTMコンテナが${ids.length}個あるため、最初の${MAX_CONTAINERS}個だけを調べました。`);
+                const targets = ids.slice(0, MAX_CONTAINERS);
+                const results = await Promise.allSettled(targets.map(id => callApi('/inspector/gtm', { id })));
+                results.forEach((result, i) => {
+                    if (result.status === 'rejected') warnings.push(`GTMコンテナ ${targets[i]} の中身は取得できませんでした。`);
+                });
+
+                const items = detect(page, results.filter(result => result.status === 'fulfilled').map(result => result.value));
+                render(page, items, warnings);
+                showMessage(`${items.length}件のツールや技術が見つかりました。`);
+            } catch (error) {
+                showMessage(ERRORS[error.message] || ERRORS.internal, true);
+            } finally {
+                $('submit').disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

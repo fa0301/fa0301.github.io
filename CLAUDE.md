@@ -11,6 +11,8 @@ GitHub Pagesで https://fa0301.github.io/ に公開している。`master`への
 - `utm/`: UTMパラメータ・QRコード作成ツール。新しいツールを作るときの手本にする
   - `utm/qrcode.js`: 外部ライブラリ(MIT)。編集せず、ライセンス表記も消さない
 - `diff/`: テキスト比較ツール
+- `inspector/`: Marketing Technology Inspector。入力されたサイトで使われているツールを調べる。判定ルールはページ内の`RULES`にある
+- `workers/inspector/`: `inspector/`が使う中継サーバー(Cloudflare Workers、`api.kim-nj.cc`)。サイトには出さない。`master`へのpushでは反映されず、`wrangler deploy`で別に公開する
 - `_config.yml`: GitHub Pagesの設定。サイトに出さないファイルを`exclude`に書く(このファイルも対象)
 - 上記以外: 2020〜2023年の学習・計測テスト用ページ。入口は`tests.html`
   - `html`、`css`、`javascript`、`ajax`、`welcome`、`testcontents`、`list`は拡張子がないが、`tests.html`が読み込むファイルなので、消したり改名したりしない
@@ -71,6 +73,11 @@ GitHub Pagesで https://fa0301.github.io/ に公開している。`master`への
 - 公開ページには、既存ページと同じGoogle タグマネージャーのコード(`GTM-P4VT7G54`)を`<head>`の先頭と`<body>`の直後に入れる
 - Google アナリティクスで計測していることをページ内に書く(共通フッターに含まれる)
 - ツールの入力内容は外部に送信しない。`dataLayer`にも入れない
+  - 例外は`inspector/`だけ。入力されたドメインやURLを`api.kim-nj.cc`へ送ることを認め、そのことをページ内に書く。次の条件を守る
+    - 中継サーバーは入力内容や調べたサイトを保存せず、ログにも残さない(トレースも有効にしない)
+    - HTML本文、Cookieの値、URLのクエリは返さず、判定に必要な手がかりだけを返す
+    - 回数制限、内部アドレスの拒否、取得サイズの上限を外さない
+    - 調べたサイトへのリンクを結果に置かない(クリック計測でURLがGoogle アナリティクスに送られるため)
 - データを保存する場合は`localStorage`を使い、このブラウザにだけ保存されることをページ内に書く。キーはツールごとに固有の名前にする(例: `utm-tool-history`)
 
 ## 文章

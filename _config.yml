@@ -1,3 +1,4 @@
 # GitHub Pagesのサイトに出さないファイル
 exclude:
   - CLAUDE.md
+  - workers

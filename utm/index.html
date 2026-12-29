@@ -44,6 +44,9 @@
         [hidden] { display: none !important; }
 
         body {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
             margin: 0;
             background: var(--bg);
             color: var(--text);
@@ -52,6 +55,8 @@
         }
 
         main {
+            flex: 1 0 auto;
+            width: 100%;
             max-width: 68rem;
             margin: 0 auto;
             padding: 2rem 1.25rem 4rem;
@@ -164,16 +169,37 @@
         td.nowrap { white-space: nowrap; }
         td .actions { flex-wrap: nowrap; white-space: nowrap; }
 
-        footer {
-            width: calc(100% - 2.5rem);
-            max-width: 65.5rem;
+        /* 全ページ共通のヘッダー */
+        .site-header {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0 1.5rem;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 68rem;
             margin: 0 auto;
-            padding: 1.25rem 0 3rem;
-            border-top: 1px solid var(--line);
-            font-size: 0.9rem;
+            padding: 0.5rem 1.25rem;
+            font-size: 0.95rem;
         }
 
-        footer a { color: var(--accent); }
+        .site-header nav { display: flex; gap: 1.5rem; }
+        .site-header a { padding: 0.4rem 0; color: var(--text); text-decoration: none; }
+        .site-header a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 0.3em; }
+        .site-header [aria-current] { color: var(--accent); }
+        .site-header .site-top { font-weight: 600; }
+
+        /* 全ページ共通のフッター */
+        .site-footer {
+            padding: 1.5rem 1.25rem;
+            border-top: 1px solid var(--line);
+            text-align: center;
+        }
+
+        .site-footer nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; justify-content: center; }
+        .site-footer a { color: var(--accent); }
+        .site-footer p { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.875rem; }
+        :is(.site-header, .site-footer) a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
         @media (max-width: 760px) {
             .workspace { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
@@ -186,9 +212,16 @@
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P4VT7G54"
     height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
+    <header class="site-header">
+        <a class="site-top" href="https://kim-nj.cc/">kim-njのサイト</a>
+        <nav aria-label="サイト全体">
+            <a href="https://blog.kim-nj.cc/">ブログ</a>
+            <a href="/">ウェブツール</a>
+        </nav>
+    </header>
     <main>
         <h1>UTM計測パラメータ・QRコード作成ツール</h1>
-        <p class="lead">入力したURLやパラメータは送信されません。アクセス状況の計測にGoogle アナリティクスを使用しています。履歴はこのブラウザにだけ保存されます。</p>
+        <p class="lead">入力したURLやパラメータは送信されません。履歴はこのブラウザにだけ保存されます。</p>
 
         <div class="workspace">
             <form id="form" autocomplete="off" novalidate>
@@ -271,7 +304,14 @@
             </div>
         </section>
     </main>
-    <footer><a href="../">トップページへ戻る</a></footer>
+    <footer class="site-footer">
+        <nav aria-label="フッター">
+            <a href="https://kim-nj.cc/">kim-njのサイト</a>
+            <a href="https://blog.kim-nj.cc/">ブログの記事一覧</a>
+            <a href="/">ウェブツール一覧</a>
+        </nav>
+        <p>アクセス状況の計測にGoogle アナリティクスを使用しています。</p>
+    </footer>
 
     <script src="qrcode.js"></script>
     <script>

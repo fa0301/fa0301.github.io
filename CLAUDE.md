@@ -23,19 +23,35 @@ GitHub Pagesで https://fa0301.github.io/ に公開している。`master`への
 1. `<ツール名>/index.html`を作る。フォルダ名は短い英小文字にする
 2. `index.html`の`<ul class="tools">`に`<li>`を追加し、`<ツール名>/`へリンクする
 3. ツールのページと一覧で、ツール名と説明が食い違わないようにする
-4. `</main>`の直後に、下の共通フッターを入れる
+4. 下の共通ヘッダーと共通フッターを入れる
 
-### 共通フッター
+### 共通ヘッダー・フッター
 
-すべてのツールページに、トップページへ戻る同じフッターを付ける。文言とリンク先は変えない。
+トップページとすべてのツールページに、ブログ(https://blog.kim-nj.cc/)とそろえたヘッダーとフッターを付ける。文言とリンク先は変えない。
 
 ```html
-<footer><a href="../">トップページへ戻る</a></footer>
+    <header class="site-header">
+        <a class="site-top" href="https://kim-nj.cc/">kim-njのサイト</a>
+        <nav aria-label="サイト全体">
+            <a href="https://blog.kim-nj.cc/">ブログ</a>
+            <a href="/">ウェブツール</a>
+        </nav>
+    </header>
+    <main>…</main>
+    <footer class="site-footer">
+        <nav aria-label="フッター">
+            <a href="https://kim-nj.cc/">kim-njのサイト</a>
+            <a href="https://blog.kim-nj.cc/">ブログの記事一覧</a>
+            <a href="/">ウェブツール一覧</a>
+        </nav>
+        <p>アクセス状況の計測にGoogle アナリティクスを使用しています。</p>
+    </footer>
 ```
 
-- CSSは`utm/index.html`の`footer`と`footer a`をコピーする。`max-width`だけは、そのページの`main`の内側の幅に合わせる
-- フッターを変更するときは、すべてのツールページとこの項目を同時に直す
-- トップページのフッターは別のものなので、対象に含めない
+- ヘッダーは`<main>`の直前、フッターは`</main>`の直後に置く
+- トップページだけ、ヘッダーの「ウェブツール」に`aria-current="page"`を付ける
+- CSSは`utm/index.html`の`.site-header`と`.site-footer`の部分、`body`と`main`の指定をコピーする。`.site-header`の`max-width`だけは、そのページの`main`に合わせる
+- 変更するときは、トップページ、すべてのツールページ、この項目を同時に直す
 
 ## HTML・CSS・JavaScript
 
@@ -53,7 +69,7 @@ GitHub Pagesで https://fa0301.github.io/ に公開している。`master`への
 ## 計測とプライバシー
 
 - 公開ページには、既存ページと同じGoogle タグマネージャーのコード(`GTM-P4VT7G54`)を`<head>`の先頭と`<body>`の直後に入れる
-- Google アナリティクスで計測していることをページ内に書く
+- Google アナリティクスで計測していることをページ内に書く(共通フッターに含まれる)
 - ツールの入力内容は外部に送信しない。`dataLayer`にも入れない
 - データを保存する場合は`localStorage`を使い、このブラウザにだけ保存されることをページ内に書く。キーはツールごとに固有の名前にする(例: `utm-tool-history`)
 

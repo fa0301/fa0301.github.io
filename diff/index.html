@@ -206,7 +206,8 @@
         <h1>テキスト比較ツール</h1>
         <p class="lead">2つの文章を左右に並べて比べ、違う部分に色を付けます。入力した文章は送信も保存もされません。</p>
 
-        <div class="inputs">
+        <!-- data-clarity-mask: 入力内容をMicrosoft Clarityの画面記録に残さない -->
+        <div class="inputs" data-clarity-mask="true">
             <div class="field">
                 <label for="left">左の文章(変更前)</label>
                 <textarea id="left" autocomplete="off" spellcheck="false" aria-describedby="left-count"></textarea>
@@ -234,7 +235,7 @@
                     <thead>
                         <tr><th scope="col">行</th><th scope="col">左</th><th scope="col">行</th><th scope="col">右</th></tr>
                     </thead>
-                    <tbody id="rows"></tbody>
+                    <tbody id="rows" data-clarity-mask="true"></tbody>
                 </table>
                 <button id="more" type="button" hidden></button>
             </div>
@@ -246,7 +247,7 @@
             <a href="https://blog.kim-nj.cc/">ブログの記事一覧</a>
             <a href="/">ウェブツール一覧</a>
         </nav>
-        <p>アクセス状況の計測にGoogle アナリティクスを使用しています。</p>
+        <p>アクセス状況の計測にGoogle アナリティクス・Microsoft Clarityを使用しています。</p>
     </footer>
 
     <script>

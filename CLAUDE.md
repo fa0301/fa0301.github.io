@@ -46,7 +46,7 @@ GitHub Pagesで https://fa0301.github.io/ に公開している。`master`への
             <a href="https://blog.kim-nj.cc/">ブログの記事一覧</a>
             <a href="/">ウェブツール一覧</a>
         </nav>
-        <p>アクセス状況の計測にGoogle アナリティクスを使用しています。</p>
+        <p>アクセス状況の計測にGoogle アナリティクス・Microsoft Clarityを使用しています。</p>
     </footer>
 ```
 
@@ -71,8 +71,10 @@ GitHub Pagesで https://fa0301.github.io/ に公開している。`master`への
 ## 計測とプライバシー
 
 - 公開ページには、既存ページと同じGoogle タグマネージャーのコード(`GTM-P4VT7G54`)を`<head>`の先頭と`<body>`の直後に入れる
-- Google アナリティクスで計測していることをページ内に書く(共通フッターに含まれる)
+- Google アナリティクスとMicrosoft Clarityで計測していることをページ内に書く(共通フッターに含まれる)
 - ツールの入力内容は外部に送信しない。`dataLayer`にも入れない
+  - Microsoft Clarityは画面の文字も記録する。入力内容や、そこから作った結果・履歴を表示する要素には`data-clarity-mask="true"`を付ける
+  - マスクしてもSVG要素の図形データは送られるので、入力内容から作った図(QRコードなど)は`<img>`で表示する
   - 例外は`inspector/`だけ。入力されたドメインやURLを`api.kim-nj.cc`へ送ることを認め、そのことをページ内に書く。次の条件を守る
     - 中継サーバーは入力内容や調べたサイトを保存せず、ログにも残さない(トレースも有効にしない)
     - HTML本文、Cookieの値、URLのクエリは返さず、判定に必要な手がかりだけを返す

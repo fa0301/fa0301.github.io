@@ -151,7 +151,7 @@
         }
 
         #qr-image { width: 11rem; height: 11rem; background: #ffffff; }
-        #qr-image svg { display: block; width: 100%; height: 100%; }
+        #qr-image img { display: block; width: 100%; height: 100%; }
         .qr-side { flex: 1 1 11rem; }
         .qr-side p { margin: 0 0 0.75rem; font-size: 0.9rem; color: var(--muted); }
         .qr-side p.note { color: var(--warn); }
@@ -224,7 +224,8 @@
         <p class="lead">入力したURLやパラメータは送信されません。履歴はこのブラウザにだけ保存されます。</p>
 
         <div class="workspace">
-            <form id="form" autocomplete="off" novalidate>
+            <!-- data-clarity-mask: 入力内容をMicrosoft Clarityの画面記録に残さない -->
+            <form id="form" data-clarity-mask="true" autocomplete="off" novalidate>
                 <div class="field">
                     <label for="base">リンク先URL<span class="required">必須</span></label>
                     <input id="base" name="base" type="url" placeholder="https://example.com/lp" aria-describedby="base-note">
@@ -269,10 +270,10 @@
 
             <section class="result" aria-labelledby="result-title">
                 <h2 id="result-title">生成されたURL</h2>
-                <p id="url" class="empty"></p>
+                <p id="url" class="empty" data-clarity-mask="true"></p>
                 <button id="copy" class="primary" type="button" disabled>URLをコピー</button>
                 <div id="qr" class="qr" hidden>
-                    <div id="qr-image"></div>
+                    <div id="qr-image" data-clarity-mask="true"></div>
                     <div class="qr-side">
                         <p id="qr-info"></p>
                         <div class="actions">
@@ -299,7 +300,7 @@
                     <thead>
                         <tr><th>日時</th><th>参照元 / メディア</th><th>キャンペーン名</th><th>URL</th><th>操作</th></tr>
                     </thead>
-                    <tbody id="history"></tbody>
+                    <tbody id="history" data-clarity-mask="true"></tbody>
                 </table>
             </div>
         </section>
@@ -310,7 +311,7 @@
             <a href="https://blog.kim-nj.cc/">ブログの記事一覧</a>
             <a href="/">ウェブツール一覧</a>
         </nav>
-        <p>アクセス状況の計測にGoogle アナリティクスを使用しています。</p>
+        <p>アクセス状況の計測にGoogle アナリティクス・Microsoft Clarityを使用しています。</p>
     </footer>
 
     <script src="qrcode.js"></script>
@@ -475,10 +476,11 @@
                 info.textContent = 'URLが長すぎるため、QRコードを作れません。';
                 return;
             }
-            const svg = $('qr-image');
-            svg.innerHTML = qrSvg(qr);
-            svg.firstChild.setAttribute('role', 'img');
-            svg.firstChild.setAttribute('aria-label', '生成されたURLのQRコード');
+            // SVG要素のまま置くと、マスクしても図形のデータがClarityに送られるので、画像として表示する
+            const image = document.createElement('img');
+            image.src = `data:image/svg+xml,${encodeURIComponent(qrSvg(qr))}`;
+            image.alt = '生成されたURLのQRコード';
+            $('qr-image').replaceChildren(image);
             const count = qr.getModuleCount();
             const cm = ((count + QUIET_ZONE * 2) * MM_PER_MODULE / 10).toFixed(1);
             const dense = count >= DENSE_MODULES;

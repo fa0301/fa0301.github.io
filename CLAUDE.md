@@ -13,6 +13,7 @@ GitHub Pagesで https://fa0301.github.io/ に公開している。`master`への
 - `diff/`: テキスト比較ツール
 - `inspector/`: Marketing Technology Inspector。入力されたサイトで使われているツールを調べる。判定ルールはページ内の`RULES`にある
 - `workers/inspector/`: `inspector/`が使う中継サーバー(Cloudflare Workers、`api.kim-nj.cc`)。サイトには出さない。`master`へのpushでは反映されず、`wrangler deploy`で別に公開する
+- `sitemap.xml`、`robots.txt`: 検索エンジン向けのファイル。サイトマップにはトップページとツールだけを載せ、テスト用ページは載せない
 - `_config.yml`: GitHub Pagesの設定。サイトに出さないファイルを`exclude`に書く(このファイルも対象)
 - 上記以外: 2020〜2023年の学習・計測テスト用ページ。入口は`tests.html`
   - `html`、`css`、`javascript`、`ajax`、`welcome`、`testcontents`、`list`は拡張子がないが、`tests.html`が読み込むファイルなので、消したり改名したりしない
@@ -26,6 +27,7 @@ GitHub Pagesで https://fa0301.github.io/ に公開している。`master`への
 2. `index.html`の`<ul class="tools">`に`<li>`を追加し、`<ツール名>/`へリンクする
 3. ツールのページと一覧で、ツール名と説明が食い違わないようにする
 4. 下の共通ヘッダーと共通フッターを入れる
+5. `sitemap.xml`にツールのURLを追加する
 
 ### 共通ヘッダー・フッター
 
